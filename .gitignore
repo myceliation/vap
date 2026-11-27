@@ -4,3 +4,6 @@ data/work/
 data/cache/*
 !data/cache/muni_centroids.json
 __pycache__/
+# built map data is published from the atlas-data branch (one commit, replaced on each build), not kept in main's history
+atlas/data/
+atlas_work/

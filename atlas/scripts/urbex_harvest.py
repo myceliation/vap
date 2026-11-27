@@ -1,0 +1,328 @@
+"""Urbex Harvest - collect Reddit post titles about abandoned places into a CSV.
+
+Runs on your own PC with your own free credentials:
+  - Reddit Data API through PRAW. Since Nov 2025 new credentials need Reddit's
+    approval under its Responsible Builder Policy; keys issued before then still work.
+  - optional: Brave Search API ($5 of monthly credit covers ~1,000 queries) for
+    "site:reddit.com/r/..." queries. Capped below that by default.
+  - optional: YouTube Data API v3 key (free, 10,000 units a day; one channel's full upload
+    list costs about 1 unit per 50 videos) to list every video on channels you name.
+  Any one source is enough; leave the others blank.
+
+Output: urbex_posts.csv (one row per post) and youtube_videos.csv (one row per video,
+with any coordinates found in the description) for the Decay Atlas pipeline.
+Python 3.9+; Tkinter ships with the Windows installer.
+"""
+import csv, json, os, queue, re, subprocess, sys, threading, time, datetime as dt
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SETTINGS = os.path.join(HERE, "urbex_harvest_settings.json")
+
+DEFAULT_SUBS = "urbexnj, urbanexploration, urbex, AbandonedPorn, abandoned"
+DEFAULT_REGIONS = ("New Jersey, NJ, Pine Barrens, Philadelphia, Pennsylvania, Poconos, Catskills, "
+                   "Hudson Valley, Staten Island, Delaware, Sullivan County, Ulster County")
+DEFAULT_KEYWORDS = ("hospital, asylum, psychiatric, sanatorium, school, church, prison, jail, factory, mill, "
+                    "mansion, estate, hotel, resort, motel, camp, scout, ymca, amusement, park, zoo, theater, "
+                    "theatre, mall, bunker, nike, radar, military, fort, mine, quarry, power plant, station, "
+                    "railroad, tunnel, bridge, farm, house, village, ghost town, ruins, campus, lab")
+BROAD_SUBS = {"urbanexploration", "urbex", "abandonedporn", "abandoned"}  # filtered to the region terms
+
+STEPS = ["Check packages", "Connect to Reddit", "Subreddit listings", "Keyword searches",
+         "Search API (optional)", "YouTube channels (optional)", "Write CSV"]
+DEFAULT_CHANNELS = "@walkingcam1"
+YT_FIELDS = ["video_id", "channel", "title", "published", "url", "coords", "description_start"]
+COORD = re.compile(r"(-?\d{1,2}\.\d{3,})\s*[,;/ ]\s*(-?\d{2,3}\.\d{3,})")
+COLORS = {"idle": "#b9b6ad", "run": "#e0a800", "ok": "#2f8a3e", "skip": "#7f8c99", "fail": "#c4262e"}
+FIELDS = ["id", "subreddit", "title", "created", "flair", "score", "comments", "permalink", "link_url",
+          "text_start", "source", "matched_query"]
+
+
+def split(s):
+    return [x.strip() for x in s.split(",") if x.strip()]
+
+
+class App:
+    def __init__(self, root):
+        self.root = root
+        root.title("Urbex Harvest")
+        root.geometry("760x820")
+        self.q = queue.Queue()
+        self.vars = {}
+        self.stop = threading.Event()
+        s = self.load()
+        frm = ttk.Frame(root, padding=14)
+        frm.pack(fill="both", expand=True)
+
+        def row(label, key, default="", show=None, width=70):
+            ttk.Label(frm, text=label).pack(anchor="w", pady=(6, 0))
+            v = tk.StringVar(value=s.get(key, default))
+            ttk.Entry(frm, textvariable=v, width=width, show=show).pack(fill="x")
+            self.vars[key] = v
+
+        row("Reddit client ID (from reddit.com/prefs/apps, type: script; leave blank to skip Reddit)", "client_id")
+        row("Reddit client secret", "client_secret", show="•")
+        row("Your Reddit username (used only in the user agent string)", "username", "your_username")
+        row("Brave Search API key (optional; leave blank to skip)", "brave_key", show="•")
+        row("Most Brave queries per run (stay under your monthly credit)", "brave_cap", "900", width=10)
+        row("YouTube Data API key (optional; console.cloud.google.com, enable YouTube Data API v3)", "yt_key", show="•")
+        row("YouTube channels (handles or channel IDs, comma separated)", "yt_channels", DEFAULT_CHANNELS)
+        row("Subreddits", "subs", DEFAULT_SUBS)
+        row("Region terms (posts in broad subreddits must mention one)", "regions", DEFAULT_REGIONS)
+        row("Keywords to search", "keywords", DEFAULT_KEYWORDS)
+
+        out = ttk.Frame(frm); out.pack(fill="x", pady=(8, 0))
+        ttk.Label(out, text="Output CSV").pack(side="left")
+        self.vars["out"] = tk.StringVar(value=s.get("out", os.path.join(HERE, "urbex_posts.csv")))
+        ttk.Entry(out, textvariable=self.vars["out"]).pack(side="left", fill="x", expand=True, padx=6)
+        ttk.Button(out, text="Browse", command=self.browse).pack(side="left")
+        self.remember = tk.BooleanVar(value=s.get("remember", True))
+        ttk.Checkbutton(frm, text="Remember these settings on this PC (keys stored in plain text next to the app)",
+                        variable=self.remember).pack(anchor="w", pady=6)
+
+        lights = ttk.Frame(frm); lights.pack(fill="x", pady=6)
+        self.dots = []
+        for i, name in enumerate(STEPS):
+            f = ttk.Frame(lights); f.grid(row=i // 3, column=i % 3, sticky="w", padx=6, pady=3)
+            c = tk.Canvas(f, width=16, height=16, highlightthickness=0); c.pack(side="left")
+            dot = c.create_oval(2, 2, 14, 14, fill=COLORS["idle"], outline="")
+            ttk.Label(f, text=f"{i + 1}. {name}").pack(side="left", padx=4)
+            self.dots.append((c, dot))
+
+        btns = ttk.Frame(frm); btns.pack(fill="x", pady=4)
+        self.run_btn = ttk.Button(btns, text="Run", command=self.start); self.run_btn.pack(side="left")
+        ttk.Button(btns, text="Stop", command=self.stop.set).pack(side="left", padx=6)
+        self.count = ttk.Label(btns, text="0 posts"); self.count.pack(side="right")
+
+        self.log = tk.Text(frm, height=12, wrap="word"); self.log.pack(fill="both", expand=True, pady=(6, 0))
+        self.say("Fill in your Reddit app credentials, then Run. Status lights show each step.")
+        root.after(150, self.pump)
+
+    # ---------- ui helpers (thread-safe through the queue)
+    def say(self, msg): self.q.put(("log", msg))
+    def light(self, i, state): self.q.put(("light", (i, state)))
+
+    def pump(self):
+        try:
+            while True:
+                kind, val = self.q.get_nowait()
+                if kind == "log":
+                    self.log.insert("end", time.strftime("%H:%M:%S  ") + val + "\n"); self.log.see("end")
+                elif kind == "light":
+                    c, dot = self.dots[val[0]]; c.itemconfig(dot, fill=COLORS[val[1]])
+                elif kind == "count":
+                    self.count.config(text=f"{val} posts")
+                elif kind == "done":
+                    self.run_btn.config(state="normal")
+                    if val: messagebox.showinfo("Urbex Harvest", val)
+                elif kind == "error":
+                    self.run_btn.config(state="normal"); messagebox.showerror("Urbex Harvest", val)
+        except queue.Empty:
+            pass
+        self.root.after(150, self.pump)
+
+    def browse(self):
+        p = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")])
+        if p: self.vars["out"].set(p)
+
+    def load(self):
+        try:
+            with open(SETTINGS, encoding="utf-8") as f: return json.load(f)
+        except Exception:
+            return {}
+
+    def save(self):
+        if not self.remember.get():
+            if os.path.exists(SETTINGS): os.remove(SETTINGS)
+            return
+        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True
+        with open(SETTINGS, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
+
+    # ---------- run
+    def start(self):
+        cfg = {k: v.get().strip() for k, v in self.vars.items()}
+        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg["brave_key"] and not cfg.get("yt_key"):
+            messagebox.showwarning("Urbex Harvest", "Enter Reddit credentials, a Brave key or a YouTube key."); return
+        self.save()
+        self.stop.clear()
+        for i in range(len(STEPS)): self.light(i, "idle")
+        self.run_btn.config(state="disabled")
+        threading.Thread(target=self.work, args=(cfg,), daemon=True).start()
+
+    def work(self, cfg):
+        posts = {}
+        try:
+            # 1 packages
+            self.light(0, "run")
+            need = []
+            for mod in ("praw", "requests"):
+                try: __import__(mod)
+                except ImportError: need.append(mod)
+            if need:
+                self.say("Installing " + ", ".join(need) + " with pip…")
+                r = subprocess.run([sys.executable, "-m", "pip", "install", "--user", *need], capture_output=True, text=True)
+                if r.returncode != 0:
+                    self.light(0, "fail"); self.q.put(("error", "pip install failed:\n" + r.stderr[-800:])); return
+                import site, importlib; importlib.reload(site)
+                sys.path.append(site.getusersitepackages())
+            import praw, requests
+            self.light(0, "ok")
+
+            subs = split(cfg["subs"]); regions = [r.lower() for r in split(cfg["regions"])]
+            kws = split(cfg["keywords"])
+            use_reddit = bool(cfg["client_id"] and cfg["client_secret"])
+            # 2 connect
+            if not use_reddit:
+                for i in (1, 2, 3): self.light(i, "skip")
+                self.say("No Reddit credentials: skipping Reddit steps.")
+            else:
+              self.light(1, "run")
+              reddit = praw.Reddit(client_id=cfg["client_id"], client_secret=cfg["client_secret"],
+                                   user_agent=f"windows:urbex-harvest:1.0 (by /u/{cfg['username'] or 'unknown'})",
+                                   check_for_async=False)
+              reddit.read_only = True
+              try:
+                  next(iter(reddit.subreddit("urbexnj").new(limit=1)))
+              except Exception as e:
+                  self.light(1, "fail"); self.q.put(("error", f"Could not reach Reddit with these credentials:\n{e}")); return
+              self.light(1, "ok"); self.say("Connected to Reddit (read-only).")
+
+
+              def keep(sub, p):
+                  if sub.lower() not in BROAD_SUBS: return True
+                  text = (p.title + " " + (getattr(p, "selftext", "") or "")[:1000]).lower()
+                  return any(re.search(r"\b" + re.escape(r) + r"\b", text) for r in regions)
+
+              def add(p, sub, source, query=""):
+                  if p.id in posts or not keep(sub, p): return
+                  posts[p.id] = {
+                      "id": p.id, "subreddit": sub, "title": p.title,
+                      "created": dt.datetime.fromtimestamp(p.created_utc, dt.timezone.utc).strftime("%Y-%m-%d"),
+                      "flair": p.link_flair_text or "", "score": p.score, "comments": p.num_comments,
+                      "permalink": "https://www.reddit.com" + p.permalink,
+                      "link_url": "" if p.is_self else p.url,
+                      "text_start": re.sub(r"\s+", " ", (p.selftext or ""))[:400],
+                      "source": source, "matched_query": query}
+                  if len(posts) % 25 == 0: self.q.put(("count", len(posts)))
+
+              # 3 listings
+              self.light(2, "run")
+              for sub in subs:
+                  if self.stop.is_set(): break
+                  sr = reddit.subreddit(sub)
+                  for name, gen in (("new", sr.new(limit=None)), ("top-all", sr.top(time_filter="all", limit=None)),
+                                    ("hot", sr.hot(limit=None))):
+                      try:
+                          for p in gen:
+                              if self.stop.is_set(): break
+                              add(p, sub, name)
+                      except Exception as e:
+                          self.say(f"r/{sub} {name}: {e}")
+                  self.say(f"r/{sub}: listings done, {len(posts)} posts so far.")
+              self.light(2, "ok" if not self.stop.is_set() else "skip")
+
+              # 4 keyword searches (gets past the ~1000-post listing cap)
+              self.light(3, "run")
+              for sub in subs:
+                  if self.stop.is_set(): break
+                  sr = reddit.subreddit(sub)
+                  terms = kws if sub.lower() not in BROAD_SUBS else [f"{k} {r}" for r in split(cfg["regions"])[:6] for k in kws[:12]]
+                  for t in terms:
+                      if self.stop.is_set(): break
+                      try:
+                          for p in sr.search(t, sort="relevance", time_filter="all", limit=None):
+                              add(p, sub, "search", t)
+                      except Exception as e:
+                          self.say(f"search '{t}' in r/{sub}: {e}")
+                  self.say(f"r/{sub}: searches done, {len(posts)} posts so far.")
+                  self.q.put(("count", len(posts)))
+              self.light(3, "ok" if not self.stop.is_set() else "skip")
+
+            # 5 Brave Search API (titles and links only)
+            if cfg.get("brave_key") and not self.stop.is_set():
+                self.light(4, "run"); n0 = len(posts); used = 0
+                try: cap = int(cfg.get("brave_cap") or 900)
+                except ValueError: cap = 900
+                for sub in subs:
+                    for k in kws:
+                        if self.stop.is_set() or used >= cap: break
+                        used += 1
+                        qtext = f"site:reddit.com/r/{sub} {k}"
+                        try:
+                            r = requests.get("https://api.search.brave.com/res/v1/web/search",
+                                             params={"q": qtext, "count": 20},
+                                             headers={"X-Subscription-Token": cfg["brave_key"], "Accept": "application/json"},
+                                             timeout=20)
+                            if r.status_code == 429:
+                                self.say("Brave rate limit reached; stopping this step."); break
+                            r.raise_for_status()
+                            for res in r.json().get("web", {}).get("results", []):
+                                m = re.search(r"/comments/([a-z0-9]+)/", res.get("url", ""))
+                                pid = m.group(1) if m else res.get("url")
+                                if pid in posts: continue
+                                posts[pid] = {"id": pid, "subreddit": sub, "title": res.get("title", ""), "created": "",
+                                              "flair": "", "score": "", "comments": "", "permalink": res.get("url", ""),
+                                              "link_url": "", "text_start": re.sub("<[^>]+>", "", res.get("description", ""))[:400],
+                                              "source": "brave", "matched_query": qtext}
+                        except Exception as e:
+                            self.say(f"Brave '{qtext}': {e}")
+                        time.sleep(0.6)  # stay under 2 requests per second
+                self.say(f"Search API: {used} queries, added {len(posts) - n0} posts.")
+                self.light(4, "ok")
+            else:
+                self.light(4, "skip")
+
+            # 6 YouTube channel uploads (official API)
+            videos = []
+            if cfg.get("yt_key") and not self.stop.is_set():
+                self.light(5, "run"); API = "https://www.googleapis.com/youtube/v3/"
+                for ch in split(cfg.get("yt_channels", "")):
+                    if self.stop.is_set(): break
+                    try:
+                        prm = {"part": "contentDetails,snippet", "key": cfg["yt_key"]}
+                        prm.update({"id": ch} if ch.startswith("UC") else {"forHandle": ch if ch.startswith("@") else "@" + ch})
+                        it = requests.get(API + "channels", params=prm, timeout=20).json().get("items", [])
+                        if not it: self.say(f"YouTube: channel {ch} not found."); continue
+                        up = it[0]["contentDetails"]["relatedPlaylists"]["uploads"]; title = it[0]["snippet"]["title"]; tok = None; n = 0
+                        while not self.stop.is_set():
+                            r = requests.get(API + "playlistItems", params={"part": "snippet", "playlistId": up, "maxResults": 50,
+                                             "key": cfg["yt_key"], **({"pageToken": tok} if tok else {})}, timeout=20).json()
+                            if "error" in r: self.say("YouTube: " + r["error"].get("message", "")); break
+                            for v in r.get("items", []):
+                                sn = v["snippet"]; desc = sn.get("description", ""); vid = sn["resourceId"]["videoId"]
+                                videos.append({"video_id": vid, "channel": title, "title": sn.get("title", ""), "published": sn.get("publishedAt", "")[:10],
+                                               "url": "https://www.youtube.com/watch?v=" + vid,
+                                               "coords": "; ".join(f"{a},{b}" for a, b in COORD.findall(desc)),
+                                               "description_start": re.sub(r"\s+", " ", desc)[:600]}); n += 1
+                            tok = r.get("nextPageToken")
+                            if not tok: break
+                        self.say(f"YouTube {title}: {n} videos.")
+                    except Exception as e:
+                        self.say(f"YouTube {ch}: {e}")
+                yout = os.path.join(os.path.dirname(cfg["out"] or os.path.join(HERE, "x")), "youtube_videos.csv")
+                with open(yout, "w", newline="", encoding="utf-8-sig") as f:
+                    w = csv.DictWriter(f, fieldnames=YT_FIELDS); w.writeheader(); w.writerows(videos)
+                self.say(f"Wrote {len(videos)} videos to {yout}"); self.light(5, "ok")
+            else:
+                self.light(5, "skip")
+
+            # 7 write
+            self.light(6, "run")
+            out = cfg["out"] or os.path.join(HERE, "urbex_posts.csv")
+            with open(out, "w", newline="", encoding="utf-8-sig") as f:
+                w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader()
+                for p in sorted(posts.values(), key=lambda x: x["created"] or "", reverse=True): w.writerow(p)
+            self.light(6, "ok"); self.q.put(("count", len(posts)))
+            self.say(f"Wrote {len(posts)} posts to {out}")
+            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV (and youtube_videos.csv if made) to Claude for geocoding and demolition checks."))
+        except Exception as e:
+            self.q.put(("error", f"Stopped with an error:\n{e}"))
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    try: ttk.Style().theme_use("vista")
+    except Exception: pass
+    App(root)
+    root.mainloop()

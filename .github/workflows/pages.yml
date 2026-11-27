@@ -1,0 +1,34 @@
+name: Publish site
+# Deploys the site to GitHub Pages without keeping map data in git history: the page files come from main,
+# the built map data from the atlas-data branch (a single commit that each build replaces).
+on:
+  push: {branches: [main]}
+  workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Rebuild Decay Atlas"]
+    types: [completed]
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: true}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Map data from the atlas-data branch
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: {ref: atlas-data, path: atlas/data}
+      - name: Assemble the site
+        run: |
+          rm -rf atlas/data/.git
+          mkdir _site
+          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./atlas_work --exclude='*.bat' \
+              --exclude=./atlas/data/st --exclude=./atlas/data/sites.json --exclude=./atlas/data/base.json --exclude=./atlas/data/lines.json --exclude=./atlas/data/core.json --exclude=./atlas/data/pts.json --exclude=./atlas/data/st_half \
+              -cf - . | tar -xf - -C _site
+          du -sh _site; du -sh _site/atlas/data 2>/dev/null || echo "no map data yet: run the Rebuild Decay Atlas workflow or push_to_github.bat"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+      - id: d
+        uses: actions/deploy-pages@v4
