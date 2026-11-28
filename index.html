@@ -127,7 +127,7 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
    <div class="sec">
     <label for="q" class="note" style="display:block;margin:0 0 6px">Search names, kinds and addresses</label>
     <input id="q" type="search" placeholder="e.g. hospital, Asbury, furnace" autocomplete="off">
-    <div class="row" style="margin-top:10px"><button class="btn" id="rand" type="button">Random place</button><button class="btn ghost" id="fit" type="button">Whole map</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="rand" type="button">Random place</button><button class="btn ghost" id="fit" type="button">Whole map</button><button class="btn ghost" id="offJump" type="button">Download / offline</button></div>
    </div>
    <div class="sec"><h2>Refuge rating</h2>
     <div class="seg" role="group" aria-label="Color places by"><button type="button" id="mCat" aria-pressed="true">Color by type</button><button type="button" id="mTier" aria-pressed="false">Color by rating</button></div>
@@ -541,8 +541,8 @@ const APP=location.hostname==='appassets.androidplatform.net', LOCALCOPY=locatio
 if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (function(){
  const sec=$('#offSec'),save=$('#offSave'),del=$('#offDel'),prog=$('#offProg'),note=$('#offNote');
- if(APP||LOCALCOPY){save.hidden=true;$('#offDl').hidden=true;note.textContent='This is the offline copy of the map. Every place is stored on this device; street and satellite layers load only when there is a connection.';return}
- if(!('caches' in window)||!('serviceWorker' in navigator)){sec.hidden=true;return}
+ if(APP||LOCALCOPY){save.hidden=true;$('#offDl').hidden=true;$('#offJump').hidden=true;note.textContent='This is the offline copy of the map. Every place is stored on this device; street and satellite layers load only when there is a connection.';return}
+ if(!('caches' in window)||!('serviceWorker' in navigator)){save.hidden=true;note.textContent='This browser cannot keep an offline copy. Use the Android app or the Windows download below.';$('#offJump').onclick=()=>sec.scrollIntoView({behavior:'smooth'});return}
  const fmtMB=b=>(b/1e6).toFixed(0)+' MB';
  async function bases(){await PTS_READY;return REGIONS.length?REGIONS:[DATA]}
  async function lists(fresh){const out=[];for(const b of await bases()){try{const r=await fetch(b+'files.json'+(fresh?'?v='+Date.now():''));if(r.ok){const j=await r.json();out.push([b,j])}}catch(e){}}return out}
@@ -567,6 +567,7 @@ if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.se
   if(bad)note.textContent+=' '+bad+' files could not be saved; press Update offline copy to try them again.'};
  del.onclick=async()=>{await caches.delete('atlas-data');store.set('offline',null);save.textContent='Save for offline use';note.textContent='The offline copy was removed.';del.hidden=true};
  status();
+ $('#offJump').onclick=()=>{sec.scrollIntoView({behavior:'smooth',block:'start'});sec.animate([{background:'var(--chip)'},{background:'transparent'}],{duration:1600})};
 })();
 }
 </script>
