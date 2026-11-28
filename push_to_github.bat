@@ -60,9 +60,14 @@ git config user.name  >nul 2>&1 || git config user.name "%GHLOGIN%"
 git config user.email >nul 2>&1 || git config user.email "%GHID%+%GHLOGIN%@users.noreply.github.com"
 git branch -M main
 
-rem ---- retired files: the site now deploys straight from main, data from atlas-data
-if exist ".github\workflows\pages.yml" del /f /q ".github\workflows\pages.yml"
+rem ---- retired files: the old atlas workflow, and the /vap/atlas/ copy of the page (the atlas is the main page now)
 if exist ".github\workflows\atlas.yml" del /f /q ".github\workflows\atlas.yml"
+if not exist "data\raw\_retired" mkdir "data\raw\_retired"
+if exist "atlas\index.html" move /y "atlas\index.html" "data\raw\_retired\atlas_index.html" >nul
+if exist "atlas\guide.html" move /y "atlas\guide.html" "data\raw\_retired\atlas_guide.html" >nul
+rem the site publisher (a copy is kept in atlas\publish so it can be edited outside .github)
+if not exist ".github\workflows" mkdir ".github\workflows"
+copy /y "atlas\publish\pages.yml" ".github\workflows\pages.yml" >nul
 
 rem ---- commit --------------------------------------------------------------
 git add -A
@@ -84,14 +89,20 @@ if exist "atlas\regions" for /d %%R in ("atlas\regions\*") do call :pubdata "%%R
 git push origin --delete atlas-data >nul 2>&1
 git push -u origin main || goto :fail
 
-rem ---- GitHub Pages: build straight from the main branch ---------------------
+rem ---- GitHub Pages: published by .github\workflows\pages.yml on every push --------
+rem The workflow copies only index.html, guide.html, archive\ and data\ to the site.
 gh api repos/%OWNER%/%REPO%/pages >nul 2>&1
 if errorlevel 1 (
   echo Turning on GitHub Pages...
-  gh api -X POST repos/%OWNER%/%REPO%/pages -f "source[branch]=main" -f "source[path]=/" >nul || goto :fail
+  gh api -X POST repos/%OWNER%/%REPO%/pages -f build_type=workflow >nul || goto :fail
 ) else (
-  gh api -X PUT repos/%OWNER%/%REPO%/pages -f build_type=legacy -f "source[branch]=main" -f "source[path]=/" >nul
+  gh api -X PUT repos/%OWNER%/%REPO%/pages -f build_type=workflow >nul || echo Could not switch Pages to the workflow. Check Settings, Pages, Source = GitHub Actions.
 )
+for /f "delims=" %%B in ('gh api repos/%OWNER%/%REPO%/pages --jq .build_type') do echo Pages source: %%B ^(should say workflow^)
+echo Waiting for the publish run to start...
+timeout /t 15 /nobreak >nul
+gh run list --repo %OWNER%/%REPO% --workflow pages.yml --limit 1
+for /f "delims=" %%R in ('gh run list --repo %OWNER%/%REPO% --workflow pages.yml --limit 1 --json databaseId --jq ".[0].databaseId"') do gh run watch %%R --repo %OWNER%/%REPO% --exit-status && (echo Site published.) || (echo The publish run failed. Open https://github.com/%OWNER%/%REPO%/actions to see why.)
 echo.
 echo Done. The page lives at https://%OWNER%.github.io/%REPO%/
 echo The first build takes a minute or two; refresh if it 404s.

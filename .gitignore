@@ -8,3 +8,11 @@ __pycache__/
 atlas/data/
 atlas_work/
 atlas/regions/
+
+# results collected by the harvest app stay on this computer (they hold other people's post text and full search results)
+atlas/scripts/reddit/
+atlas/scripts/news/
+atlas/scripts/search/
+atlas/scripts/by_hand/
+atlas/scripts/urbex_posts.csv
+atlas/scripts/youtube_videos.csv

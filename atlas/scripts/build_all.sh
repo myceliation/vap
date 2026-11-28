@@ -38,7 +38,7 @@ python scripts/osm_orchards.py      # orchards (abandoned tags; others kept only
 python scripts/nj_orchard_change.py # NJDEP land use: orchard land that went back to field, brush or forest
 python scripts/build.py && python scripts/build_base.py
 cp site/data/sites.json raw/sites_unrated.json
-python scripts/geocode_curated.py && python scripts/add_extra.py && python scripts/add_layers.py && python scripts/add_lists.py && python scripts/add_tocks.py && python scripts/add_15c.py && python scripts/add_status.py && python scripts/town_trends.py apply site/data/sites.json && python scripts/rate.py && python scripts/name_unnamed.py site/data/sites.json && python scripts/split_data.py
+python scripts/geocode_curated.py && python scripts/add_extra.py && python scripts/add_layers.py && python scripts/add_lists.py && python scripts/add_tocks.py && python scripts/add_15c.py && python scripts/add_status.py && python scripts/town_trends.py apply site/data/sites.json && { [ -f raw/reddit/reddit_posts.csv ] && python scripts/add_reddit.py site/data/sites.json || true; } && python scripts/rate.py && python scripts/name_unnamed.py site/data/sites.json && python scripts/split_data.py
 python scripts/make_lod.py          # coarse basemap for the region view; pre-simplified full basemap
 python scripts/tile_base.py         # full-detail basemap cut into 1-degree cells, loaded only when zoomed in
 export VAP_CSV="$ROOT/data/properties.csv"; python scripts/vap_parcels.py && python scripts/vap_addr_parcels.py && VAP_CSV="$ROOT/data/properties.csv" python scripts/build_vap.py

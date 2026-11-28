@@ -1,0 +1,39 @@
+# Publishes the site to https://myceliation.github.io/vap/ on every push to main.
+# Only the public pages go out: the atlas (index.html, guide.html), the old VAP records page (archive/)
+# and the VAP data it reads (data/). Build scripts, inputs and notes stay in the repository only.
+# Map data is served from the separate atlas-data repositories.
+name: Publish site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the public pages
+        run: |
+          mkdir -p _site
+          cp index.html guide.html _site/
+          cp -r archive _site/archive
+          rsync -a --exclude raw --exclude work --exclude cache data/ _site/data/
+          [ -f data/cache/muni_centroids.json ] && mkdir -p _site/data/cache && cp data/cache/muni_centroids.json _site/data/cache/ || true
+          touch _site/.nojekyll
+          du -sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

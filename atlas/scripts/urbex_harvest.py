@@ -35,7 +35,7 @@ DEFAULT_KEYWORDS = ("hospital, asylum, psychiatric, sanatorium, school, church, 
                     "railroad, tunnel, bridge, farm, house, village, ghost town, ruins, campus, lab")
 BROAD_SUBS = {"urbanexploration", "urbex", "abandonedporn", "abandoned", "ghosttowns", "abandonedhouses", "abandonedcanada", "newjersey"}  # filtered to the region terms
 
-STEPS = ["Check packages", "Connect to Reddit", "Subreddit listings", "Keyword searches",
+STEPS = ["Check packages", "Reddit archives (no account)", "Reddit API (unused)", "Reddit keyword search (unused)",
          "Brave API (unused)", "YouTube channels (optional)", "News sites (optional)", "Search sweep (optional)", "Write CSV"]
 # Files the cloud build cannot fetch (the sites refuse automated requests). Open each in your browser, save it,
 # and put it in the "by_hand" folder next to this app; send the folder along with the CSVs.
@@ -76,9 +76,10 @@ class App:
             ttk.Entry(frm, textvariable=v, width=width, show=show).pack(fill="x")
             self.vars[key] = v
 
-        row("Reddit client ID (from reddit.com/prefs/apps, type: script; leave blank to skip Reddit)", "client_id")
-        row("Reddit client secret", "client_secret", show="•")
-        row("Your Reddit username (used only in the user agent string)", "username", "your_username")
+        self.vars["client_id"] = tk.StringVar(value=""); self.vars["client_secret"] = tk.StringVar(value=""); self.vars["username"] = tk.StringVar(value="")
+        self.rarch = tk.BooleanVar(value=s.get("rarch", True))
+        ttk.Checkbutton(frm, text="Reddit archives: every post in the subreddits below, deleted ones included, plus their text and comments for place clues (Arctic Shift and PullPush; no account; several hours, resumes)",
+                        variable=self.rarch).pack(anchor="w", pady=(6, 0))
         row("YouTube Data API key (optional; console.cloud.google.com, enable YouTube Data API v3)", "yt_key", show="•")
         row("YouTube channels (handles or channel IDs, comma separated)", "yt_channels", DEFAULT_CHANNELS)
         row("Subreddits", "subs", DEFAULT_SUBS)
@@ -179,14 +180,14 @@ class App:
         if not self.remember.get():
             if os.path.exists(SETTINGS): os.remove(SETTINGS)
             return
-        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get()
+        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get(); d["rarch"] = self.rarch.get()
         with open(SETTINGS, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
 
     # ---------- run
     def start(self):
         cfg = {k: v.get().strip() for k, v in self.vars.items()}
-        cfg["news"] = self.news.get(); cfg["sweep"] = self.sweep.get()
-        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"]:
+        cfg["news"] = self.news.get(); cfg["sweep"] = self.sweep.get(); cfg["rarch"] = self.rarch.get()
+        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"] and not cfg["rarch"]:
             messagebox.showwarning("Urbex Harvest", "Enter Reddit credentials, a Brave key or a YouTube key, or tick the news scan."); return
         self.save()
         self.stop.clear()
@@ -200,7 +201,7 @@ class App:
             # 1 packages
             self.light(0, "run")
             need = []
-            for mod in ("praw", "requests"):
+            for mod in (("praw", "requests") if cfg.get("client_id") else ("requests",)):
                 try: __import__(mod)
                 except ImportError: need.append(mod)
             if need:
@@ -210,7 +211,8 @@ class App:
                     self.light(0, "fail"); self.q.put(("error", "pip install failed:\n" + r.stderr[-800:])); return
                 import site, importlib; importlib.reload(site)
                 sys.path.append(site.getusersitepackages())
-            import praw, requests
+            import requests
+            if cfg.get("client_id"): import praw
             self.light(0, "ok")
 
             subs = split(cfg["subs"]); regions = [r.lower() for r in split(cfg["regions"])]
@@ -218,8 +220,19 @@ class App:
             use_reddit = bool(cfg["client_id"] and cfg["client_secret"])
             # 2 connect
             if not use_reddit:
-                for i in (1, 2, 3): self.light(i, "skip")
-                self.say("No Reddit credentials: skipping Reddit steps.")
+                self.light(2, "skip"); self.light(3, "skip")
+                if cfg.get("rarch") and not self.stop.is_set():
+                    self.light(1, "run")
+                    try:
+                        sys.path.insert(0, HERE); import reddit_archive
+                        rout = os.path.join(os.path.dirname(cfg["out"] or os.path.join(HERE, "x")), "reddit")
+                        got = reddit_archive.run(rout, subs, log=self.say, stop=self.stop.is_set)
+                        reddit_archive.context(rout, log=self.say, stop=self.stop.is_set)  # post text and comments, for place clues
+                        self.say(f"Reddit archives: {len(got)} posts written to {rout}"); self.light(1, "ok")
+                    except Exception as e:
+                        self.say(f"Reddit archives stopped: {e}"); self.light(1, "fail")
+                else:
+                    self.light(1, "skip")
             else:
               self.light(1, "run")
               reddit = praw.Reddit(client_id=cfg["client_id"], client_secret=cfg["client_secret"],
@@ -398,7 +411,7 @@ class App:
                 for p in sorted(posts.values(), key=lambda x: x["created"] or "", reverse=True): w.writerow(p)
             self.light(8, "ok"); self.q.put(("count", len(posts)))
             self.say(f"Wrote {len(posts)} posts to {out}")
-            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the news, search and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
+            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the reddit, news, search and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
         except Exception as e:
             self.q.put(("error", f"Stopped with an error:\n{e}"))
 
