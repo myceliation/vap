@@ -17,3 +17,7 @@ The scripts that make the data are in [myceliation/vap](https://github.com/mycel
 | `vap.json` | Municipal vacant and abandoned property lists (VAP tab) |
 
 Data sources are listed on each place's card and on the map page.
+
+## License
+
+The data in this repository is released under the Viral Public License (VPL); see `LICENSE`. Two exceptions apply. Features drawn from OpenStreetMap stay under the Open Database License (ODbL) 1.0, © OpenStreetMap contributors. Rows from other sources keep their own terms, which are listed in the [myceliation/vap](https://github.com/myceliation/vap#license) README.
