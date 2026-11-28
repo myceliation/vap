@@ -44,3 +44,4 @@ python scripts/tile_base.py         # full-detail basemap cut into 1-degree cell
 export VAP_CSV="$ROOT/data/properties.csv"; python scripts/vap_parcels.py && python scripts/vap_addr_parcels.py && VAP_CSV="$ROOT/data/properties.csv" python scripts/build_vap.py
 cp -r site/data/. "$ROOT/atlas/data/"   # meta, pts.bin(.gz), n/ (names), d/ (details), b/ and l/ (basemap cells)
 rm -f "$ROOT/atlas/data/sites.json"     # old single-file format, no longer used
+python scripts/files_index.py "$ROOT/atlas/data"   # file list for "Save for offline use" and the offline builds

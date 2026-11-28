@@ -68,6 +68,7 @@ if exist "atlas\guide.html" move /y "atlas\guide.html" "data\raw\_retired\atlas_
 rem the site publisher (a copy is kept in atlas\publish so it can be edited outside .github)
 if not exist ".github\workflows" mkdir ".github\workflows"
 copy /y "atlas\publish\pages.yml" ".github\workflows\pages.yml" >nul
+copy /y "atlas\publish\offline.yml" ".github\workflows\offline.yml" >nul
 
 rem ---- commit --------------------------------------------------------------
 git add -A
@@ -87,9 +88,15 @@ rem ---- map data: separate repositories, published before the page that reads t
 call :pubdata "atlas\data" "atlas-data" core || goto :fail
 if exist "atlas\regions" for /d %%R in ("atlas\regions\*") do call :pubdata "%%R" "atlas-data-%%~nxR" || goto :fail
 git push origin --delete atlas-data >nul 2>&1
-git push -u origin main || goto :fail
-
-rem ---- GitHub Pages: published by .github\workflows\pages.yml on every push --------
+rem ---- signing key for the Android app (once): stored as repository secrets, never committed
+if exist "data\raw\_keys\android_keystore.b64" (
+  gh secret list --repo %OWNER%/%REPO% 2>nul | findstr /b "ANDROID_KEYSTORE_B64" >nul || (
+    echo Storing the Android app signing key as a GitHub secret...
+    gh secret set ANDROID_KEYSTORE_B64 --repo %OWNER%/%REPO% < "data\raw\_keys\android_keystore.b64" || goto :fail
+    gh secret set ANDROID_KEYSTORE_PASS --repo %OWNER%/%REPO% < "data\raw\_keys\android_keystore_pass.txt" || goto :fail
+  )
+)
+rem ---- GitHub Pages (set before the push, so the push starts a publish run): published by .github\workflows\pages.yml on every push --------
 rem The workflow copies only index.html, guide.html, archive\ and data\ to the site.
 gh api repos/%OWNER%/%REPO%/pages >nul 2>&1
 if errorlevel 1 (
@@ -99,10 +106,15 @@ if errorlevel 1 (
   gh api -X PUT repos/%OWNER%/%REPO%/pages -f build_type=workflow >nul || echo Could not switch Pages to the workflow. Check Settings, Pages, Source = GitHub Actions.
 )
 for /f "delims=" %%B in ('gh api repos/%OWNER%/%REPO%/pages --jq .build_type') do echo Pages source: %%B ^(should say workflow^)
+git push -u origin main || goto :fail
+
 echo Waiting for the publish run to start...
 timeout /t 15 /nobreak >nul
 gh run list --repo %OWNER%/%REPO% --workflow pages.yml --limit 1
 for /f "delims=" %%R in ('gh run list --repo %OWNER%/%REPO% --workflow pages.yml --limit 1 --json databaseId --jq ".[0].databaseId"') do gh run watch %%R --repo %OWNER%/%REPO% --exit-status && (echo Site published.) || (echo The publish run failed. Open https://github.com/%OWNER%/%REPO%/actions to see why.)
+echo Starting the offline copies (Windows zip and Android app); they take about 10 minutes and appear at
+echo   https://github.com/%OWNER%/%REPO%/releases/latest
+gh workflow run offline.yml --repo %OWNER%/%REPO% >nul 2>&1 || echo   (could not start it now; it also runs on the 3rd of each month)
 echo.
 echo Done. The page lives at https://%OWNER%.github.io/%REPO%/
 echo The first build takes a minute or two; refresh if it 404s.
@@ -128,7 +140,7 @@ if /i "%~3"=="core" (xcopy /e /i /y /q "atlas\datarepo" "%~1" >nul) else (copy /
 gh repo view %OWNER%/%~2 >nul 2>&1 || gh repo create %OWNER%/%~2 --public --description "Map data for the Decay Atlas, myceliation.github.io/vap" >nul || exit /b 1
 set "GIT_INDEX_FILE=%CD%\.git\pubdata.index"
 if exist "%CD%\.git\pubdata.index" del /f /q "%CD%\.git\pubdata.index"
-git --work-tree="%~1" add -A -f -- . ":!st" ":!st_half" ":!sites.json" ":!base.json" ":!lines.json" ":!core.json" ":!pts.json"
+git --work-tree="%~1" add -A -f -- . ":!st_half" ":!sites.json" ":!base.json" ":!lines.json" ":!core.json" ":!pts.json"
 if errorlevel 1 (set "GIT_INDEX_FILE=" & exit /b 1)
 set "DTREE="
 for /f %%T in ('git --work-tree^="%~1" write-tree') do set "DTREE=%%T"

@@ -1,5 +1,6 @@
 # Publishes the site to https://myceliation.github.io/vap/ on every push to main.
-# Only the public pages go out: the atlas (index.html, guide.html), the old VAP records page (archive/)
+# Only the public pages go out: the atlas (index.html, guide.html, and leaflet.min.js, sw.js, the manifest and
+# icons that let it be installed and used offline), the old VAP records page (archive/)
 # and the VAP data it reads (data/). Build scripts, inputs and notes stay in the repository only.
 # Map data is served from the separate atlas-data repositories.
 name: Publish site
@@ -25,7 +26,7 @@ jobs:
       - name: Collect the public pages
         run: |
           mkdir -p _site
-          cp index.html guide.html _site/
+          cp index.html guide.html leaflet.min.js sw.js manifest.webmanifest icon-*.png _site/
           cp -r archive _site/archive
           rsync -a --exclude raw --exclude work --exclude cache data/ _site/data/
           [ -f data/cache/muni_centroids.json ] && mkdir -p _site/data/cache && cp data/cache/muni_centroids.json _site/data/cache/ || true

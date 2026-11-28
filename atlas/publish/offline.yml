@@ -1,0 +1,51 @@
+# Builds the offline copies of the Decay Atlas and attaches them to the "offline" release:
+#   decay-atlas-windows.zip  - the whole site and map data with a double-click launcher
+#   decay-atlas-android.apk  - the same, packed into an Android app (installed by hand)
+# Runs when the push script asks for it (after each publish), on the 3rd of each month, and on demand.
+# The app is signed with the key in the ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASS secrets, so new builds
+# install over old ones. Download links: https://github.com/myceliation/vap/releases/latest
+name: Offline copies
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 7 3 * *"
+permissions:
+  contents: write
+concurrency:
+  group: offline
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Gather the site and all map data
+        run: bash atlas/publish/assemble_offline.sh "$RUNNER_TEMP/www"
+      - name: Windows zip
+        run: |
+          mkdir -p "$RUNNER_TEMP/zip/Decay Atlas"
+          cp -r "$RUNNER_TEMP/www/." "$RUNNER_TEMP/zip/Decay Atlas/"
+          cp atlas/publish/windows/* "$RUNNER_TEMP/zip/Decay Atlas/"
+          cd "$RUNNER_TEMP/zip" && zip -qr "$RUNNER_TEMP/decay-atlas-windows.zip" "Decay Atlas"
+          ls -la "$RUNNER_TEMP/decay-atlas-windows.zip"
+      - name: Android app
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "No signing key set; skipping the Android app."; exit 0; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks.jks"
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ls "$ANDROID_HOME/platforms" | grep -q android-3 || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+          bash atlas/android/build_apk.sh "$RUNNER_TEMP/www" "$RUNNER_TEMP/decay-atlas-android.apk" "$RUNNER_TEMP/ks.jks" "$KS_PASS"
+          rm -f "$RUNNER_TEMP/ks.jks"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Offline copies of the Decay Atlas, built $(date -u +%Y-%m-%d). Windows: unzip and double-click Decay Atlas.bat. Android: open the APK on the phone and allow installing from your browser or file manager. Refuge ratings are analysis only, never permission to enter."
+          gh release view offline >/dev/null 2>&1 || gh release create offline --title "Decay Atlas offline copies" --notes "$NOTES"
+          gh release edit offline --notes "$NOTES"
+          for f in "$RUNNER_TEMP/decay-atlas-windows.zip" "$RUNNER_TEMP/decay-atlas-android.apk"; do [ -f "$f" ] && gh release upload offline "$f" --clobber; done

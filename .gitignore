@@ -16,3 +16,4 @@ atlas/scripts/search/
 atlas/scripts/by_hand/
 atlas/scripts/urbex_posts.csv
 atlas/scripts/youtube_videos.csv
+atlas/scripts/urbex_harvest_settings.json

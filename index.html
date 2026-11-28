@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decay Atlas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17191c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -152,6 +156,12 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
     <p class="note" id="tileNote">The satellite and street layers work only on the published site. Each place also links to satellite imagery, Street View and Mapillary.</p>
    </div>
    <div class="sec"><h2 id="listH">In this view</h2><ul class="list" id="list"></ul><p class="note" id="listMore"></p></div>
+   <div class="sec" id="offSec"><h2>Use without internet</h2>
+    <p class="note" id="offNote">Save every place, every detail card and the base map to this device. Afterward the map opens and searches with no connection, and the location button still works from GPS. Street and satellite layers need a connection.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="offSave" type="button">Save for offline use</button><button class="btn ghost" id="offDel" type="button" hidden>Remove offline copy</button></div>
+    <progress id="offProg" max="1" value="0" hidden style="width:100%;margin-top:8px"></progress>
+    <p class="note" id="offDl">To keep it as an app: in Chrome or Edge choose <em>Install</em> or <em>Add to Home Screen</em>; on an iPhone choose Share, then <em>Add to Home Screen</em>. Full offline copies, rebuilt with each update: <a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-android.apk">Android app (APK)</a> and <a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-windows.zip">Windows (zip)</a>.</p>
+   </div>
    <div class="foot"><a href="guide.html" target="_blank" rel="noopener"><strong>How to check a place before you go</strong></a>. Data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), pulled 26 November 2026 through Overpass; documented sites from Wikipedia categories. Hand-researched sites cite their source in each card. Former camps found only through deactivated EPA water systems are placed at their ZIP code, not the exact site. Refuge ratings are analysis only, never permission to enter. Pins from shared explorer lists are included as unverified finds. Reddit, Discord and urbex databases are not included. Tags reflect the last mapper's survey, not today's condition. Some sites are private property or unsafe. This map is a record, not an invitation. An <a href="archive/">earlier version of this site</a> (the NJ VAP Archive, November 2026) is kept for reference.</div>
   </div>
  </aside>
@@ -162,7 +172,7 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
   <div class="card" id="card" hidden aria-live="polite"></div>
  </main>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="leaflet.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -525,6 +535,39 @@ fetch(DATA+'st/index.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>
 $('#lStreets').onchange=()=>{store.set('streets',$('#lStreets').checked);stUpdate();navUpdate()};$('#lStreets').checked=store.get('streets',true);
 
 
+
+// ---- offline use: installable site (service worker) and the "Save for offline use" button
+const APP=location.hostname==='appassets.androidplatform.net', LOCALCOPY=location.hostname==='localhost'||location.hostname==='127.0.0.1'||location.protocol==='file:';
+if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+(function(){
+ const sec=$('#offSec'),save=$('#offSave'),del=$('#offDel'),prog=$('#offProg'),note=$('#offNote');
+ if(APP||LOCALCOPY){save.hidden=true;$('#offDl').hidden=true;note.textContent='This is the offline copy of the map. Every place is stored on this device; street and satellite layers load only when there is a connection.';return}
+ if(!('caches' in window)||!('serviceWorker' in navigator)){sec.hidden=true;return}
+ const fmtMB=b=>(b/1e6).toFixed(0)+' MB';
+ async function bases(){await PTS_READY;return REGIONS.length?REGIONS:[DATA]}
+ async function lists(fresh){const out=[];for(const b of await bases()){try{const r=await fetch(b+'files.json'+(fresh?'?v='+Date.now():''));if(r.ok){const j=await r.json();out.push([b,j])}}catch(e){}}return out}
+ async function status(){
+  const saved=store.get('offline',null);
+  if(!saved){del.hidden=true;try{const L=await lists(false);const tot=L.reduce((a,[,j])=>a+j.bytes,0);if(tot)note.textContent+=' About '+fmtMB(tot)+' in all.'}catch(e){}return}
+  del.hidden=false;save.textContent='Update offline copy';
+  note.textContent='Saved on this device '+saved.date+' ('+fmtMB(saved.bytes)+', '+saved.files.toLocaleString()+' files). It opens with no connection.';
+  if(navigator.onLine)try{const r=await fetch(DATA+'meta.json?v='+Date.now());const m=await r.json();if(m.meta&&m.meta.built&&saved.built&&m.meta.built!==saved.built)note.textContent+=' Newer data is on the site: press Update offline copy.'}catch(e){}}
+ save.onclick=async()=>{
+  save.disabled=true;prog.hidden=false;prog.value=0;
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const L=await lists(true);const urls=[];let bytes=0;for(const [b,j] of L)for(const [f,sz] of j.files){urls.push(b+f);bytes+=sz}
+  urls.push('./','index.html','guide.html','manifest.webmanifest','icon-192.png','icon-512.png','leaflet.min.js');
+  for(const b of await bases())urls.push(b+'regions.json');
+  const c=await caches.open('atlas-data');let done=0,bad=0;
+  async function worker(){while(urls.length){const u=urls.shift();try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r);else if(!/regions\.json$/.test(u))bad++}catch(e){bad++}done++;prog.value=done/(done+urls.length);note.textContent='Saving… '+done.toLocaleString()+' files'}}
+  await Promise.all(Array.from({length:6},worker));
+  let built='';try{built=(await (await fetch(DATA+'meta.json')).json()).meta.built||''}catch(e){}
+  store.set('offline',{date:new Date().toISOString().slice(0,10),bytes,files:done,built});
+  prog.hidden=true;save.disabled=false;await status();
+  if(bad)note.textContent+=' '+bad+' files could not be saved; press Update offline copy to try them again.'};
+ del.onclick=async()=>{await caches.delete('atlas-data');store.set('offline',null);save.textContent='Save for offline use';note.textContent='The offline copy was removed.';del.hidden=true};
+ status();
+})();
 }
 </script>
 </body>
