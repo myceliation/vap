@@ -1,4 +1,5 @@
-"""Urbex Harvest - collect Reddit post titles about abandoned places into a CSV.
+"""Urbex Harvest - collect Reddit post titles, YouTube video lists and local news reports about abandoned,
+vacant and demolished places for the Decay Atlas.
 
 Runs on your own PC with your own free credentials:
   - Reddit Data API through PRAW. Since Nov 2025 new credentials need Reddit's
@@ -20,17 +21,31 @@ from tkinter import ttk, filedialog, messagebox
 HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = os.path.join(HERE, "urbex_harvest_settings.json")
 
-DEFAULT_SUBS = "urbexnj, urbanexploration, urbex, AbandonedPorn, abandoned"
-DEFAULT_REGIONS = ("New Jersey, NJ, Pine Barrens, Philadelphia, Pennsylvania, Poconos, Catskills, "
-                   "Hudson Valley, Staten Island, Delaware, Sullivan County, Ulster County")
+DEFAULT_SUBS = ("urbexnj, AbandonedNJ, njurbex, newjersey, urbexnyc, AbandonedNYC, UrbexNY, upstate_urbex, urbexpa, AbandonedPennsylvania, "
+                "PhillyUrbex, pittsburghurbex, urbexmaryland, BaltimoreUrbex, urbexnewengland, NewEnglandUrbex, AbandonedNewEngland, "
+                "urbexCT, MassUrbex, urbexmaine, urbexvermont, urbexnh, UrbexQuebec, urbexmtl, AbandonedMontreal, AbandonedCanada, "
+                "urbanexploration, urbex, AbandonedPorn, abandoned, ghosttowns, AbandonedHouses")
+DEFAULT_REGIONS = ("New Jersey, NJ, Pine Barrens, Philadelphia, Pennsylvania, PA, Poconos, Pittsburgh, Scranton, Catskills, Adirondacks, "
+                   "Hudson Valley, New York, NY, Buffalo, Rochester, Syracuse, Staten Island, Delaware, Maryland, Baltimore, "
+                   "Connecticut, Rhode Island, Massachusetts, Boston, Vermont, New Hampshire, Maine, New England, "
+                   "Quebec, Montreal, New Brunswick, Nova Scotia, Prince Edward Island, Sullivan County, Ulster County")
 DEFAULT_KEYWORDS = ("hospital, asylum, psychiatric, sanatorium, school, church, prison, jail, factory, mill, "
                     "mansion, estate, hotel, resort, motel, camp, scout, ymca, amusement, park, zoo, theater, "
                     "theatre, mall, bunker, nike, radar, military, fort, mine, quarry, power plant, station, "
                     "railroad, tunnel, bridge, farm, house, village, ghost town, ruins, campus, lab")
-BROAD_SUBS = {"urbanexploration", "urbex", "abandonedporn", "abandoned"}  # filtered to the region terms
+BROAD_SUBS = {"urbanexploration", "urbex", "abandonedporn", "abandoned", "ghosttowns", "abandonedhouses", "abandonedcanada", "newjersey"}  # filtered to the region terms
 
 STEPS = ["Check packages", "Connect to Reddit", "Subreddit listings", "Keyword searches",
-         "Search API (optional)", "YouTube channels (optional)", "Write CSV"]
+         "Brave API (unused)", "YouTube channels (optional)", "News sites (optional)", "Search sweep (optional)", "Write CSV"]
+# Files the cloud build cannot fetch (the sites refuse automated requests). Open each in your browser, save it,
+# and put it in the "by_hand" folder next to this app; send the folder along with the CSVs.
+BY_HAND = [
+    ("Walpack and Tocks Island property survey (Army Corps, DTIC ADA144721)", "https://apps.dtic.mil/sti/tr/pdf/ADA144721.pdf"),
+    ("US Marshals: forfeited real estate for sale", "https://www.usmarshals.gov/what-we-do/asset-forfeiture/sales"),
+    ("Treasury forfeited property auctions (real estate)", "https://www.treasury.gov/auctions/treasury/rp/"),
+    ("New England Lost Ski Areas Project: state lists", "https://www.nelsap.org/"),
+    ("Parsippany-Troy Hills Planning Board agendas and redevelopment resolutions", "https://www.parsippany.net/AgendaCenter"),
+]
 DEFAULT_CHANNELS = "@walkingcam1"
 YT_FIELDS = ["video_id", "channel", "title", "published", "url", "coords", "description_start"]
 COORD = re.compile(r"(-?\d{1,2}\.\d{3,})\s*[,;/ ]\s*(-?\d{2,3}\.\d{3,})")
@@ -47,7 +62,7 @@ class App:
     def __init__(self, root):
         self.root = root
         root.title("Urbex Harvest")
-        root.geometry("760x820")
+        root.geometry("780x1000")
         self.q = queue.Queue()
         self.vars = {}
         self.stop = threading.Event()
@@ -64,13 +79,25 @@ class App:
         row("Reddit client ID (from reddit.com/prefs/apps, type: script; leave blank to skip Reddit)", "client_id")
         row("Reddit client secret", "client_secret", show="•")
         row("Your Reddit username (used only in the user agent string)", "username", "your_username")
-        row("Brave Search API key (optional; leave blank to skip)", "brave_key", show="•")
-        row("Most Brave queries per run (stay under your monthly credit)", "brave_cap", "900", width=10)
         row("YouTube Data API key (optional; console.cloud.google.com, enable YouTube Data API v3)", "yt_key", show="•")
         row("YouTube channels (handles or channel IDs, comma separated)", "yt_channels", DEFAULT_CHANNELS)
         row("Subreddits", "subs", DEFAULT_SUBS)
         row("Region terms (posts in broad subreddits must mention one)", "regions", DEFAULT_REGIONS)
         row("Keywords to search", "keywords", DEFAULT_KEYWORDS)
+        self.news = tk.BooleanVar(value=s.get("news", True))
+        ttk.Checkbutton(frm, text="Scan local news sites for demolished, vacant and closing buildings (no key needed; takes 20-60 minutes)",
+                        variable=self.news).pack(anchor="w", pady=(8, 0))
+        row("Extra news sites file (optional; one 'url,town,state' per line)", "news_sites", "")
+        self.sweep = tk.BooleanVar(value=s.get("sweep", False))
+        ttk.Checkbutton(frm, text="Search sweep: every building class in every county through search engines (free; resumes where it stopped)",
+                        variable=self.sweep).pack(anchor="w", pady=(8, 0))
+        row("Sweep engine: ddgs (built in) or the address of your SearXNG server", "sweep_backend", "ddgs")
+        row("Sweep states and provinces (blank = the whole map; or for example NJ,PA,NY)", "sweep_states", "")
+        row("Most searches this run (one every 6-9 seconds; 500 is about an hour)", "sweep_limit", "500", width=10)
+        hb = ttk.Frame(frm); hb.pack(fill="x", pady=(6, 0))
+        ttk.Button(hb, text="Open pages to save by hand", command=self.open_by_hand).pack(side="left")
+        ttk.Button(hb, text="Update news outlet list", command=self.update_outlets).pack(side="left", padx=6)
+        ttk.Label(hb, text="  Save each file into the by_hand folder next to this app.").pack(side="left")
 
         out = ttk.Frame(frm); out.pack(fill="x", pady=(8, 0))
         ttk.Label(out, text="Output CSV").pack(side="left")
@@ -122,6 +149,22 @@ class App:
             pass
         self.root.after(150, self.pump)
 
+    def open_by_hand(self):
+        import webbrowser
+        os.makedirs(os.path.join(HERE, "by_hand"), exist_ok=True)
+        for name, url in BY_HAND:
+            self.say(f"Opening: {name}"); webbrowser.open(url)
+        try: os.startfile(os.path.join(HERE, "by_hand"))
+        except Exception: pass
+
+    def update_outlets(self):
+        """Adds outlets from Wikipedia's newspaper categories to news_outlets.json (runs build_outlets.py; about 20 minutes)."""
+        def go():
+            self.say("Updating the news outlet list from Wikipedia...")
+            r = subprocess.run([sys.executable, os.path.join(HERE, "build_outlets.py")], capture_output=True, text=True, cwd=HERE)
+            self.say((r.stdout or r.stderr)[-600:])
+        threading.Thread(target=go, daemon=True).start()
+
     def browse(self):
         p = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")])
         if p: self.vars["out"].set(p)
@@ -136,14 +179,15 @@ class App:
         if not self.remember.get():
             if os.path.exists(SETTINGS): os.remove(SETTINGS)
             return
-        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True
+        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get()
         with open(SETTINGS, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
 
     # ---------- run
     def start(self):
         cfg = {k: v.get().strip() for k, v in self.vars.items()}
-        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg["brave_key"] and not cfg.get("yt_key"):
-            messagebox.showwarning("Urbex Harvest", "Enter Reddit credentials, a Brave key or a YouTube key."); return
+        cfg["news"] = self.news.get(); cfg["sweep"] = self.sweep.get()
+        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"]:
+            messagebox.showwarning("Urbex Harvest", "Enter Reddit credentials, a Brave key or a YouTube key, or tick the news scan."); return
         self.save()
         self.stop.clear()
         for i in range(len(STEPS)): self.light(i, "idle")
@@ -208,6 +252,11 @@ class App:
 
               # 3 listings
               self.light(2, "run")
+              live = []
+              for sub in subs:  # names on the default list are best guesses; ones that do not exist are skipped
+                  try: reddit.subreddit(sub).id; live.append(sub)
+                  except Exception: self.say(f"r/{sub}: not found or private, skipped")
+              subs = live
               for sub in subs:
                   if self.stop.is_set(): break
                   sr = reddit.subreddit(sub)
@@ -307,15 +356,49 @@ class App:
             else:
                 self.light(5, "skip")
 
-            # 7 write
-            self.light(6, "run")
+            # 7 news sites (WordPress search API; see news_scan.py)
+            if cfg.get("news") and not self.stop.is_set():
+                self.light(6, "run")
+                try:
+                    sys.path.insert(0, HERE); import news_scan
+                    sites = None
+                    if cfg.get("news_sites") and os.path.exists(cfg["news_sites"]):
+                        sites = news_scan.SITES + [tuple((l.strip().split(",") + ["", ""])[:3]) for l in open(cfg["news_sites"]) if l.strip() and not l.startswith("#")]
+                    nout = os.path.join(os.path.dirname(cfg["out"] or os.path.join(HERE, "x")), "news")
+                    rows = news_scan.scan(nout, sites=sites, log=self.say, stop=self.stop.is_set)
+                    self.say(f"News: {len(rows)} addresses written to {nout}"); self.light(6, "ok")
+                except Exception as e:
+                    self.say(f"News scan stopped: {e}"); self.light(6, "fail")
+            else:
+                self.light(6, "skip")
+
+            # 8 search sweep (search_sweep.py)
+            if cfg.get("sweep") and not self.stop.is_set():
+                self.light(7, "run")
+                try:
+                    sys.path.insert(0, HERE); import search_sweep
+                    b = (cfg.get("sweep_backend") or "ddgs").strip()
+                    sts = [x.strip().upper() for x in (cfg.get("sweep_states") or "").split(",") if x.strip()] or None
+                    try: lim = int(cfg.get("sweep_limit") or 500)
+                    except ValueError: lim = 500
+                    sout = os.path.join(os.path.dirname(cfg["out"] or os.path.join(HERE, "x")), "search")
+                    rows = search_sweep.run(sout, backend="searxng" if b.startswith("http") else "ddgs", searxng=b, states=sts, limit=lim,
+                                            log=self.say, stop=self.stop.is_set)
+                    self.say(f"Search sweep: {len(rows)} addresses so far in {sout}"); self.light(7, "ok")
+                except Exception as e:
+                    self.say(f"Search sweep stopped: {e}"); self.light(7, "fail")
+            else:
+                self.light(7, "skip")
+
+            # 9 write
+            self.light(8, "run")
             out = cfg["out"] or os.path.join(HERE, "urbex_posts.csv")
             with open(out, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader()
                 for p in sorted(posts.values(), key=lambda x: x["created"] or "", reverse=True): w.writerow(p)
-            self.light(6, "ok"); self.q.put(("count", len(posts)))
+            self.light(8, "ok"); self.q.put(("count", len(posts)))
             self.say(f"Wrote {len(posts)} posts to {out}")
-            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV (and youtube_videos.csv if made) to Claude for geocoding and demolition checks."))
+            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the news, search and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
         except Exception as e:
             self.q.put(("error", f"Stopped with an error:\n{e}"))
 

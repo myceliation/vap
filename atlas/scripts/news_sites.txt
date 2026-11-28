@@ -1,0 +1,70 @@
+# WordPress news sites the news scan tries (url,default town,state). Sites that refuse the API are skipped and listed in the log.
+# New Jersey
+https://www.morrisfocus.com,,NJ
+https://www.hobokengirl.com,Hoboken,NJ
+https://www.jcitytimes.com,Jersey City,NJ
+https://newbrunswicktoday.com,New Brunswick,NJ
+https://www.redbankgreen.com,Red Bank,NJ
+https://www.shorebeat.com,,NJ
+https://ocnjdaily.com,Ocean City,NJ
+https://www.essexnewsdaily.com,,NJ
+https://montclairlocal.news,Montclair,NJ
+https://www.njhills.com,,NJ
+https://newjerseyurbannews.com,,NJ
+https://newjerseymonitor.com,,NJ
+https://www.mercerme.com,,NJ
+https://southjerseyobserver.com,,NJ
+https://www.jerseyshoreonline.com,,NJ
+https://www.tapinto.net,,NJ
+https://www.70and73.com,,NJ
+# New York
+https://www.amny.com,New York,NY
+https://bkreader.com,Brooklyn,NY
+https://www.thecity.nyc,New York,NY
+https://www.qns.com,Queens,NY
+https://www.buffalorising.com,Buffalo,NY
+https://www.investigativepost.org,Buffalo,NY
+https://www.adirondackexplorer.org,,NY
+https://www.theexaminernews.com,,NY
+https://www.yonkerstimes.com,Yonkers,NY
+https://riverheadlocal.com,Riverhead,NY
+https://www.longislandpress.com,,NY
+https://tbrnewsmedia.com,,NY
+https://rochesterbeacon.com,Rochester,NY
+https://nysfocus.com,,NY
+# Pennsylvania
+https://hiddencityphila.org,Philadelphia,PA
+https://www.phillyvoice.com,Philadelphia,PA
+https://www.phillymag.com,Philadelphia,PA
+https://www.lehighvalleynews.com,,PA
+https://www.lvb.com,,PA
+https://www.spotlightpa.org,,PA
+https://penncapital-star.com,,PA
+https://www.witf.org,,PA
+# Maryland, Delaware, DC
+https://www.thebaltimorebanner.com,Baltimore,MD
+https://marylandmatters.org,,MD
+https://spotlightdelaware.org,,DE
+https://townsquaredelaware.com,,DE
+https://ggwash.org,Washington,DC
+https://www.popville.com,Washington,DC
+https://washingtoncitypaper.com,Washington,DC
+# New England
+https://ctexaminer.com,,CT
+https://ctnewsjunkie.com,,CT
+https://rhodeislandcurrent.com,,RI
+https://upriseri.com,,RI
+https://bostonrealestatetimes.com,Boston,MA
+https://commonwealthbeacon.org,,MA
+https://theberkshireedge.com,,MA
+https://vtdigger.org,,VT
+https://www.sevendaysvt.com,,VT
+https://www.vermontbiz.com,,VT
+https://indepthnh.org,,NH
+https://www.nhbr.com,,NH
+https://manchesterinklink.com,Manchester,NH
+https://newhampshirebulletin.com,,NH
+https://themainemonitor.com,,ME
+https://www.bangordailynews.com,,ME
+https://mainemorningstar.com,,ME
+https://www.penbaypilot.com,,ME

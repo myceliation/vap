@@ -2,7 +2,7 @@
 # Rebuild the Decay Atlas data from scratch. Run from the repo root; work happens in atlas_work/.
 set -euo pipefail
 ROOT=$(pwd); W="$ROOT/atlas_work"; mkdir -p "$W/site/data" "$W/scripts"
-cp atlas/scripts/*.py "$W/scripts/"; cd "$W"
+cp atlas/scripts/*.py atlas/scripts/*.txt "$W/scripts/"; cd "$W"
 python scripts/fetch.py             # OSM decay features in 0.5° tiles (fetch2.py logic)  -> raw/w
 python scripts/region.py            # needs raw/counties_wide.json and raw/base_adminrel.json
 python scripts/fetch_base2.py       # basemap layers -> raw/b
@@ -23,14 +23,22 @@ python scripts/njdep_layers.py      # NJ demolished historic properties, landfil
 # streets.py (bundled street tiles) is only for offline previews; the published site uses OpenStreetMap tiles at street zoom
 python scripts/fetch_15c.py         # NJ public parcels with buildings (MOD-IV class 15C)
 python scripts/fetch_lists.py       # shared explorer lists (Google Maps lists; Earth export kept in atlas/inputs)
-python scripts/retired_plants.py    # EIA-860 retired plants via PUDL
+python scripts/retired_plants.py    # EIA-860 retired and partly retired plants via PUDL
+python scripts/fetch_status.py      # city vacancy, condemnation and demolition records (Philadelphia, New York, Pittsburgh, Baltimore)
+python scripts/warn_nj.py           # NJ WARN closing notices, matched to places
+python scripts/news_scan.py --out raw/news || true  # local news reports (WordPress search APIs), Census geocoder
+python scripts/fetch_more_classes.py || true  # caves, castles, closed rinks, play centers, water parks, gyms, rec centers (OSM, Wikidata)
+python scripts/fetch_bunkers.py || true       # bunkers (OSM) and a slow Wikidata retry
+python scripts/fetch_civic.py || true         # FDIC closed bank branches, former civic buildings, lodges, abandoned tunnels
+python scripts/town_trends.py fetch || true
+python scripts/fetch_closed_facilities.py || true  # NCES closed public schools, CMS closed hospitals   # Census town populations 2000-2023 for the shrinking-town filter
 python scripts/parse_lists.py       # Carnegie libraries, NELSAP ski areas, former NJ malls
 python scripts/overture_bigbuildings.py  # building footprints over ~1,000 m2 for the size rating
 python scripts/osm_orchards.py      # orchards (abandoned tags; others kept only on protected land)
 python scripts/nj_orchard_change.py # NJDEP land use: orchard land that went back to field, brush or forest
 python scripts/build.py && python scripts/build_base.py
 cp site/data/sites.json raw/sites_unrated.json
-python scripts/geocode_curated.py && python scripts/add_extra.py && python scripts/add_layers.py && python scripts/add_lists.py && python scripts/add_tocks.py && python scripts/add_15c.py && python scripts/rate.py && python scripts/split_data.py
+python scripts/geocode_curated.py && python scripts/add_extra.py && python scripts/add_layers.py && python scripts/add_lists.py && python scripts/add_tocks.py && python scripts/add_15c.py && python scripts/add_status.py && python scripts/town_trends.py apply site/data/sites.json && python scripts/rate.py && python scripts/name_unnamed.py site/data/sites.json && python scripts/split_data.py
 python scripts/make_lod.py          # coarse basemap for the region view; pre-simplified full basemap
 python scripts/tile_base.py         # full-detail basemap cut into 1-degree cells, loaded only when zoomed in
 export VAP_CSV="$ROOT/data/properties.csv"; python scripts/vap_parcels.py && python scripts/vap_addr_parcels.py && VAP_CSV="$ROOT/data/properties.csv" python scripts/build_vap.py

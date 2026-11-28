@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NJ VAP Archive (November 2026 version)</title>
+<meta name="description" content="New Jersey vacant and abandoned property records from OPRA requests (2025–2026), and a map of known abandoned, closed and ruined places from Maryland to Maine, Quebec and the Maritimes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<style>
+:root {
+  --ink: #1b1b1b;
+  --muted: #565c65;
+  --rule: #dfe1e2;
+  --rule-strong: #a9aeb1;
+  --panel: #ffffff;
+  --wash: #f0f0f0;
+  --blue: #005ea2;
+  --blue-dark: #1a4480;
+  --focus: #2491ff;
+  --note: #faf3d1;
+  --note-rule: #e5a000;
+  --header-h: 52px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Public Sans", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px; line-height: 1.45; color: var(--ink); background: var(--panel);
+}
+a { color: var(--blue); }
+a:hover { color: var(--blue-dark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+button, select, input { font: inherit; color: inherit; }
+
+/* header */
+header {
+  height: var(--header-h); display: flex; align-items: center; gap: 18px;
+  padding: 0 16px; border-bottom: 1px solid var(--rule); background: var(--panel); position: relative; z-index: 3;
+}
+.brand { font-weight: 700; font-size: 16px; white-space: nowrap; }
+.brand span { font-weight: 400; color: var(--muted); }
+nav.tabs { display: flex; height: 100%; gap: 4px; }
+nav.tabs button {
+  border: 0; background: none; padding: 0 12px; height: 100%; cursor: pointer; color: var(--muted);
+  border-bottom: 3px solid transparent; font-weight: 600;
+}
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--blue); }
+nav.tabs button:hover { color: var(--ink); }
+nav.tabs a.tablink { display: flex; align-items: center; padding: 0 12px; color: var(--muted, #667); text-decoration: none; border-bottom: 3px solid transparent; font: inherit; }
+nav.tabs a.tablink:hover { color: var(--ink); }
+.pop .refuge { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(127,127,127,.3); font-size: 13px; }
+.pop .refuge b { font-size: 14px; }
+.pop .refuge ul { margin: 4px 0 0; padding-left: 16px; }
+.about-link { margin-left: auto; background: none; border: 0; color: var(--blue); cursor: pointer; text-decoration: underline; padding: 4px 0; }
+
+/* app frame */
+.app { display: grid; grid-template-columns: 370px 1fr; height: calc(100vh - var(--header-h)); height: calc(100dvh - var(--header-h)); }
+aside { border-right: 1px solid var(--rule); overflow-y: auto; background: var(--panel); }
+.pane { padding: 16px 16px 24px; }
+.pane[hidden] { display: none; }
+#map { position: relative; min-height: 320px; }
+
+h2 { font-size: 20px; line-height: 1.25; margin: 0 0 6px; }
+h3 { font-size: 13px; font-weight: 700; margin: 18px 0 6px; color: var(--muted); }
+p { margin: 0 0 10px; }
+.lede { color: var(--muted); margin-bottom: 12px; }
+.note { background: var(--note); border-left: 4px solid var(--note-rule); padding: 8px 12px; font-size: 14px; margin: 0 0 12px; }
+.small { font-size: 13px; color: var(--muted); }
+
+/* layer & filter lists */
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; min-width: 0; }
+.checks input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); flex: none; }
+.checks .count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.sw { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.sw.ring { background: #fff !important; border: 2.5px solid currentColor; box-shadow: none; }
+.sw.line { width: 18px; height: 0; border-radius: 0; border: 0; border-top: 2px dashed #6b4a2b; box-shadow: none; }
+.sw.ramp { width: 26px; height: 12px; border-radius: 2px; border: 0; background: linear-gradient(90deg, #fdd9b5, #e6550d, #7f2704); box-shadow: none; }
+.sublegend { list-style: none; margin: 2px 0 6px 24px; padding: 0; font-size: 13px; color: var(--muted); }
+.sublegend li { display: flex; align-items: center; gap: 7px; padding: 1px 0; }
+.sublegend .sw { width: 10px; height: 10px; }
+.cat-actions { display: flex; gap: 12px; font-size: 13px; margin: 2px 0 4px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--blue); cursor: pointer; text-decoration: underline; font-size: 13px; }
+
+.field { display: grid; gap: 4px; margin: 10px 0; }
+.field span { font-size: 13px; font-weight: 600; }
+.field select, .field input[type=search] {
+  width: 100%; padding: 7px 9px; border: 1px solid var(--rule-strong); border-radius: 4px; background: #fff;
+}
+.seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 4px; overflow: hidden; margin: 6px 0 2px; }
+.seg button { border: 0; background: #fff; padding: 5px 12px; cursor: pointer; font-size: 14px; }
+.seg button + button { border-left: 1px solid var(--rule-strong); }
+.seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+/* result list */
+.results { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.results li { border-bottom: 1px solid var(--rule); }
+.results button {
+  width: 100%; text-align: left; background: none; border: 0; padding: 8px 2px; cursor: pointer; display: grid;
+  grid-template-columns: 12px 1fr; column-gap: 9px; align-items: start;
+}
+.results button:hover { background: var(--wash); }
+.results .sw { margin-top: 4px; }
+.results .t { font-weight: 600; overflow-wrap: anywhere; }
+.results .s { grid-column: 2; font-size: 13px; color: var(--muted); }
+.more { margin-top: 8px; }
+.more button { border: 1px solid var(--rule-strong); background: #fff; border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+.dl { margin-top: 18px; font-size: 13px; }
+.dl a { display: inline-block; margin-right: 10px; white-space: nowrap; }
+
+/* map controls & popups */
+.basemap-ctl { display: flex; background: #fff; border-radius: 4px; box-shadow: 0 0 0 2px rgba(0,0,0,.1); overflow: hidden; }
+.basemap-ctl button { border: 0; background: #fff; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.basemap-ctl button + button { border-left: 1px solid var(--rule); }
+.basemap-ctl button[aria-pressed="true"], .basemap-ctl button[aria-pressed="true"]:not(:disabled):hover { background: var(--blue); color: #fff; }
+.maplibregl-popup-content { font-family: inherit; font-size: 14px; line-height: 1.4; padding: 10px 14px 10px 12px; border-radius: 4px; max-width: 290px; }
+.pop h4 { margin: 0 22px 4px 0; font-size: 15px; }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 6px 0 0; font-size: 13px; }
+.pop dt { color: var(--muted); }
+.pop dd { margin: 0; }
+.pop .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.maplibregl-popup-close-button { font-size: 18px; padding: 2px 7px; }
+.loading { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: #fff; padding: 6px 12px; border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2); font-size: 13px; z-index: 2; }
+
+/* about dialog */
+dialog { max-width: 680px; width: calc(100% - 32px); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 0; }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+.dlg { padding: 20px 22px 18px; max-height: 80vh; overflow-y: auto; }
+.dlg h2 { margin-bottom: 10px; }
+.dlg h3 { color: var(--ink); font-size: 15px; margin: 18px 0 6px; }
+.dlg ul { margin: 0 0 10px; padding-left: 20px; }
+.dlg li { margin: 3px 0; }
+.dlg-close { float: right; border: 1px solid var(--rule-strong); background: #fff; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+
+@media (max-width: 760px) {
+  header { gap: 10px; padding: 0 10px; }
+  .brand span { display: none; }
+  nav.tabs button { padding: 0 8px; font-size: 14px; white-space: nowrap; }
+  .app { display: flex; flex-direction: column-reverse; height: auto; }
+  #map { height: 56vh; height: 56dvh; flex: none; }
+  aside { border-right: 0; border-top: 1px solid var(--rule); overflow: visible; }
+}
+@media (max-width: 420px) {
+  .brand { font-size: 15px; }
+  nav.tabs .wide { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<p style="margin:0;padding:.6em 1em;background:#fff6d6;border-bottom:1px solid #d9c27a;font:15px/1.4 system-ui,sans-serif">This is the November 2026 version of the site, kept for reference. The current site is the <a href="../">Decay Atlas</a>, which includes these records in its VAP tab.</p>
+<header>
+  <div class="brand">VAP archive <span>· NJ &amp; Northeast</span></div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="tab-nj" aria-selected="true" aria-controls="pane-nj">NJ records</button>
+    <button role="tab" id="tab-ne" aria-selected="false" aria-controls="pane-ne">Northeast<span class="wide"> places</span></button>
+    <a class="tablink" href="../">Decay Atlas<span class="wide"> (NJ region)</span></a>
+  </nav>
+  <button class="about-link" id="open-about" type="button">About</button>
+</header>
+
+<div class="app">
+  <aside>
+    <section class="pane" id="pane-nj" role="tabpanel" aria-labelledby="tab-nj">
+      <h2>NJ vacant &amp; abandoned property records</h2>
+      <p class="note">Archived October 1, 2026. Snapshot of NJ vacant &amp; abandoned property records obtained via OPRA. Not maintained. Being on a list doesn't mean a property is currently vacant; don't trespass.</p>
+      <p class="lede" id="nj-summary">Loading…</p>
+
+      <h3>Layers</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" data-nj="req" checked>How each town answered</label></li>
+      </ul>
+      <ul class="sublegend" id="outcome-legend"></ul>
+      <ul class="checks">
+        <li><label><input type="checkbox" data-nj="prop" checked><span class="sw" style="background:#9467bd"></span>Listed properties</label><span class="count" id="n-prop"></span></li>
+        <li><label><input type="checkbox" data-nj="tracts"><span class="sw ramp"></span>Homes vacant for other reasons (census)</label></li>
+      </ul>
+
+      <div class="seg" role="group" aria-label="List">
+        <button type="button" id="nj-list-prop" aria-pressed="true">Properties</button>
+        <button type="button" id="nj-list-req" aria-pressed="false">Requests</button>
+      </div>
+      <label class="field"><span>County</span><select id="nj-county"><option value="">All counties</option></select></label>
+      <label class="field"><span>Search</span><input type="search" id="nj-q" placeholder="Town or address"></label>
+      <p class="small" id="nj-count"></p>
+      <ul class="results" id="nj-results"></ul>
+      <div class="more" id="nj-more"></div>
+      <p class="dl">Download: <a href="../data/properties.csv" download>properties.csv</a><a href="../data/requests.csv" download>requests.csv</a><a href="../data/properties.geojson" download>properties.geojson</a><a href="../data/vacancy_tracts.geojson" download>tracts.geojson</a></p>
+    </section>
+
+    <section class="pane" id="pane-ne" role="tabpanel" aria-labelledby="tab-ne" hidden>
+      <h2>Abandoned &amp; closed places, Northeast</h2>
+      <p class="lede" id="ne-summary">Maryland to Maine, Quebec and the Maritimes.</p>
+      <p class="note">Most of these are private land. Mine openings, ruins and brownfields can be deadly or contaminated, and some places are gone. Check before you go, and don't trespass.</p>
+
+      <label class="field"><span>Go to</span><select id="ne-region"><option value="">Whole region</option></select></label>
+
+      <h3>Categories</h3>
+      <div class="cat-actions"><button class="linkish" type="button" id="cats-all">All</button><button class="linkish" type="button" id="cats-none">None</button></div>
+      <ul class="checks" id="ne-cats"></ul>
+
+      <h3>Show</h3>
+      <ul class="checks">
+        <li><label><input type="checkbox" id="ne-guess" checked><span class="sw ring" style="color:#555"></span>Guesses too (idle towers, prospects, military sites)</label></li>
+        <li><label><input type="checkbox" id="ne-rail"><span class="sw line"></span>Abandoned rail lines</label></li>
+      </ul>
+
+      <label class="field"><span>Search</span><input type="search" id="ne-q" placeholder="Name, type or source"></label>
+      <p class="small" id="ne-count">Pan or zoom the map to list places in view.</p>
+      <ul class="results" id="ne-results"></ul>
+      <div class="more" id="ne-more"></div>
+      <p class="dl">Download: <a href="../data/ne/places.csv" download>places.csv</a><a href="../data/ne/places.json" download>places.json</a><a href="../data/ne/rail.json" download>rail.json</a></p>
+    </section>
+  </aside>
+  <div id="map" role="region" aria-label="Map"><div class="loading" id="loading">Loading map…</div></div>
+</div>
+
+<dialog id="about" aria-labelledby="about-h">
+  <div class="dlg">
+    <button class="dlg-close" type="button" id="close-about">Close</button>
+    <h2 id="about-h">About this map</h2>
+    <h3>NJ records</h3>
+    <p>Records requests under New Jersey's Open Public Records Act went to municipal clerks in two rounds: by hand in spring 2025, mostly to South Jersey, and by email to nearly every town in May and June 2026. They asked for vacant, abandoned or foreclosed property registries, unsafe-structure orders and long-term water shutoffs. Town dots show how the most recent request was answered.</p>
+    <p>Lists that came back were combined into one table, block and lot were cleaned up, and each property was placed on its tax parcel from the statewide NJOGIS layer, with the Census geocoder as a fallback. Owner names, contacts and correspondence were left out, and so were homes the lists themselves marked as lived in.</p>
+    <p>The census layer shades each tract by the share of homes vacant for reasons other than rent, sale or seasonal use. That excludes summer homes, so it's the closest census measure to long-empty houses.</p>
+    <h3>Northeast places</h3>
+    <ul>
+      <li><b>OpenStreetMap:</b> features tagged abandoned, disused or ruined, brownfields, historic mines and mine openings, wrecks, forts and bunkers, vacant storefronts, and abandoned rail lines.</li>
+      <li><b>Wikidata:</b> places recorded as permanently closed, decommissioned or abandoned, plus ghost towns and ruins. Demolished places are left out.</li>
+      <li><b>USGS Mineral Resources Data System:</b> past-producing mines, plus prospects as guesses.</li>
+      <li><b>MSHA:</b> mines listed as abandoned, or abandoned and sealed.</li>
+      <li><b>Quebec MRNF:</b> orphaned and abandoned mine sites.</li>
+      <li><b>Nova Scotia DNRR:</b> abandoned mine openings, with hazard ratings and a link to each report.</li>
+      <li><b>FCC Antenna Structure Registration (guesses):</b> towers 30 m and taller whose registration was terminated with no dismantle notice, or hasn't been touched since 2006 or earlier.</li>
+    </ul>
+    <p>Hollow rings are guesses. Everything else is something a public source says is abandoned, closed, disused, ruined or no longer producing. Sources lag reality: some places are reused, restored or demolished.</p>
+    <h3>Sources and licenses</h3>
+    <p class="small">Records data CC0. Places and rail layers contain OpenStreetMap data, © OpenStreetMap contributors, under the ODbL. Quebec data © Gouvernement du Québec, CC BY 4.0. Nova Scotia data under the Nova Scotia Open Government Licence. Wikidata CC0. USGS, MSHA, FCC and Census data are public domain. Basemap: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors; aerial imagery USGS The National Map (US only). Code MIT. <a href="https://github.com/myceliation/vap">Source on GitHub</a>.</p>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<script>
+const OUTCOMES = {
+  fulfilled: ['Sent records', '#2ca02c'], partial: ['Sent part of them', '#bcbd22'], no_records: ['Keeps no list', '#1f77b4'],
+  pending: ['Acknowledged, never finished', '#ff7f0e'], denied: ['Denied', '#d62728'], no_response: ['Never answered', '#9e9e9e']
+};
+const CAT_COLORS = {
+  'Mines & quarries': '#8c564b', 'Ruins': '#9467bd', 'Industrial & power': '#ff7f0e', 'Military & Cold War': '#556b2f',
+  'Rail & transport': '#1f77b4', 'Institutions': '#d62728', 'Leisure & lodging': '#e377c2', 'Towers & masts': '#17becf',
+  'Ghost towns': '#393b79', 'Wrecks': '#2ca02c', 'Brownfields': '#bcbd22', 'Other buildings & sites': '#7f7f7f', 'Closed businesses': '#c49c94'
+};
+const OFF_BY_DEFAULT = new Set(['Closed businesses']);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+const $ = id => document.getElementById(id);
+
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; } else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+
+/* ---------- map ---------- */
+const map = new maplibregl.Map({
+  container: 'map',
+  // OpenFreeMap: free vector tiles from OpenStreetMap, no key needed
+  style: 'https://tiles.openfreemap.org/styles/positron',
+  bounds: [[-75.6, 38.9], [-73.9, 41.36]], fitBoundsOptions: { padding: 16 }, maxZoom: 18, attributionControl: { compact: true }
+});
+map.once('idle', () => { // start with the credits folded into the (i) button so they don't cover the scale bar
+  const a = document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
+  if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); }
+});
+let LABELS; // first place-label layer: data layers go just under it so town names stay readable
+map.on('load', () => {
+  const ls = map.getStyle().layers, firstSym = (ls.find(l => l.type === 'symbol') || {}).id;
+  LABELS = (ls.find(l => /^(airport|label_)/.test(l.id)) || {}).id || firstSym;
+  map.addSource('usgs', { type: 'raster', tileSize: 256, maxzoom: 16,
+    tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+    attribution: 'Imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>' });
+  map.addLayer({ id: 'usgs', type: 'raster', source: 'usgs', layout: { visibility: 'none' } }, firstSym);
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), 'top-right');
+map.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-left');
+class BasemapCtl {
+  onAdd(m) {
+    const el = document.createElement('div'); el.className = 'maplibregl-ctrl basemap-ctl';
+    el.innerHTML = '<button type="button" data-b="map" aria-pressed="true">Map</button><button type="button" data-b="usgs" aria-pressed="false" title="USGS imagery, US only">Aerial</button>';
+    el.addEventListener('click', e => {
+      const b = e.target.dataset.b; if (!b) return;
+      if (m.getLayer('usgs')) m.setLayoutProperty('usgs', 'visibility', b === 'usgs' ? 'visible' : 'none');
+      el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b));
+    });
+    return el;
+  }
+  onRemove() {}
+}
+map.addControl(new BasemapCtl(), 'top-left');
+const radius = ['interpolate', ['linear'], ['zoom'], 4, 1.8, 8, 3.2, 12, 5.5, 16, 8];
+const G = ['==', ['get', 'g'], 1]; // guesses draw as smaller rings so they don't swamp mapped places
+const neRadius = ['interpolate', ['linear'], ['zoom'], 4, ['case', G, 1.2, 1.8], 8, ['case', G, 2.4, 3.2], 12, ['case', G, 4.5, 5.5], 16, 8];
+let popup = null;
+function showPopup(lngLat, html) {
+  if (popup) popup.remove();
+  popup = new maplibregl.Popup({ maxWidth: '300px', focusAfterOpen: false }).setLngLat(lngLat).setHTML(html).addTo(map);
+}
+const mapReady = new Promise(r => map.on('load', r));
+
+/* ---------- NJ tab ---------- */
+let REQ = [], PROP = [], CENT = {}, njList = 'prop', njShown = 150;
+Promise.all([
+  fetch('../data/requests.csv').then(r => r.text()), fetch('../data/properties.csv').then(r => r.text()),
+  fetch('../data/municipalities.json').then(r => r.json()), mapReady
+]).then(([rq, pr, mu]) => {
+  REQ = parseCSV(rq); PROP = parseCSV(pr); CENT = mu;
+  const latest = {};
+  REQ.forEach(r => { if (!latest[r.muni_code] || latest[r.muni_code].round < r.round) latest[r.muni_code] = r; });
+  const byMuni = {}; REQ.forEach(r => (byMuni[r.muni_code] = byMuni[r.muni_code] || []).push(r));
+  const reqFeats = Object.values(latest).filter(r => CENT[r.muni_code]).map(r => ({ type: 'Feature',
+    geometry: { type: 'Point', coordinates: CENT[r.muni_code] }, properties: { code: r.muni_code, o: r.outcome } }));
+  const propFeats = PROP.map((p, i) => p.lat ? { type: 'Feature', geometry: { type: 'Point', coordinates: [+p.lon, +p.lat] }, properties: { i } } : null).filter(Boolean);
+  map.addSource('nj-req', { type: 'geojson', data: { type: 'FeatureCollection', features: reqFeats } });
+  map.addSource('nj-prop', { type: 'geojson', data: { type: 'FeatureCollection', features: propFeats } });
+  map.addLayer({ id: 'nj-req', type: 'circle', source: 'nj-req', paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 4, 10, 7, 14, 9],
+    'circle-color': ['match', ['get', 'o'], ...Object.entries(OUTCOMES).flatMap(([k, v]) => [k, v[1]]), '#999'],
+    'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } }, LABELS);
+  map.addLayer({ id: 'nj-prop', type: 'circle', source: 'nj-prop', paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.2, 10, 3.8, 14, 6.5],
+    'circle-color': '#9467bd', 'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8 } }, LABELS);
+  map.on('click', 'nj-req', e => showPopup(e.lngLat, reqPopup(byMuni[e.features[0].properties.code])));
+  map.on('click', 'nj-prop', e => showPopup(e.lngLat, propPopup(PROP[e.features[0].properties.i])));
+  ['nj-req', 'nj-prop'].forEach(l => { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); });
+
+  const n = {}; Object.values(latest).forEach(r => n[r.outcome] = (n[r.outcome] || 0) + 1);
+  $('outcome-legend').innerHTML = Object.entries(OUTCOMES).map(([k, v]) => `<li><span class="sw" style="background:${v[1]}"></span>${v[0]} (${n[k] || 0})</li>`).join('');
+  const answered = REQ.filter(r => r.outcome !== 'no_response').length;
+  $('nj-summary').textContent = `${fmt(REQ.length)} requests to ${fmt(Object.keys(latest).length)} towns; ${fmt(answered)} got a reply. ${fmt(PROP.length)} properties came back on the lists.`;
+  $('n-prop').textContent = fmt(PROP.length);
+  [...new Set([...REQ, ...PROP].map(r => r.county))].filter(Boolean).sort().forEach(c => $('nj-county').insertAdjacentHTML('beforeend', `<option>${esc(c)}</option>`));
+  $('loading').hidden = true;
+  renderNJ();
+});
+function reqPopup(rs) {
+  rs = [...rs].sort((a, b) => a.round.localeCompare(b.round));
+  return `<div class="pop"><h4>${esc(rs[0].municipality)}</h4><div class="small">${esc(rs[0].county)} County</div>` + rs.map(r =>
+    `<dl><dt>${esc(r.round)}</dt><dd><span class="tag"><span class="sw" style="background:${OUTCOMES[r.outcome][1]}"></span>${esc(OUTCOMES[r.outcome][0])}</span></dd>` +
+    (r.request_date ? `<dt>Asked</dt><dd>${esc(r.request_date)}</dd>` : '') +
+    (r.response_date ? `<dt>Answered</dt><dd>${esc(r.response_date)} (${esc(r.days_to_response)} days)</dd>` : '') +
+    (r.n_records ? `<dt>Listed</dt><dd>${esc(r.n_records)} properties</dd>` : '') +
+    (r.notes ? `<dt>Note</dt><dd>${esc(r.notes)}</dd>` : '') + '</dl>').join('') + '</div>';
+}
+function propPopup(p) {
+  return `<div class="pop"><h4>${esc(p.address || (p.block ? `Block ${p.block}, lot ${p.lot}` : 'No address given'))}</h4><div class="small">${esc(p.municipality)}, ${esc(p.county)} County</div><dl>` +
+    (p.block ? `<dt>Block/lot</dt><dd>${esc(p.block)} / ${esc(p.lot)}${p.qualifier ? ' / ' + esc(p.qualifier) : ''}</dd>` : '') +
+    `<dt>Listed as</dt><dd>${esc(p.listed_status)}</dd><dt>List date</dt><dd>${esc(p.list_date || 'not stated')}</dd>` +
+    `<dt>Source</dt><dd>${esc(p.source_file)}</dd>` + (p.abandonment_score ? `<dt>Call</dt><dd>${esc(p.abandonment_score)}</dd>` : '') + '</dl></div>';
+}
+function renderNJ() {
+  const county = $('nj-county').value, q = $('nj-q').value.trim().toLowerCase();
+  const data = njList === 'prop' ? PROP : REQ;
+  const rows = data.filter(r => (!county || r.county === county) &&
+    (!q || `${r.municipality} ${r.address || ''} ${r.notes || ''}`.toLowerCase().includes(q)));
+  if (njList === 'prop') rows.sort((a, b) => a.municipality.localeCompare(b.municipality) || (!a.lat) - (!b.lat) || (!a.address) - (!b.address));
+  $('nj-count').textContent = `${fmt(rows.length)} ${njList === 'prop' ? 'properties' : 'requests'}`;
+  $('nj-results').innerHTML = rows.slice(0, njShown).map(r => {
+    const idx = data.indexOf(r);
+    if (njList === 'prop') return `<li><button type="button" data-p="${idx}"${r.lat ? '' : ' disabled title="No map point"'}><span class="sw" style="background:#9467bd"></span><span class="t">${esc(r.address || (r.block ? `Block ${r.block}, lot ${r.lot}` : 'No address'))}</span><span class="s">${esc(r.municipality)} · ${esc(r.listed_status)}</span></button></li>`;
+    const o = OUTCOMES[r.outcome];
+    return `<li><button type="button" data-r="${idx}"><span class="sw" style="background:${o[1]}"></span><span class="t">${esc(r.municipality)}</span><span class="s">${esc(r.round)} round: ${esc(o[0])}${r.n_records ? `, ${esc(r.n_records)} properties` : ''}</span></button></li>`;
+  }).join('');
+  $('nj-more').innerHTML = rows.length > njShown ? `<button type="button" id="nj-more-btn">Show ${Math.min(300, rows.length - njShown)} more</button>` : '';
+  const mb = $('nj-more-btn'); if (mb) mb.onclick = () => { njShown += 300; renderNJ(); };
+}
+$('nj-results').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p) { const p = PROP[+b.dataset.p]; if (!p.lat) return; map.flyTo({ center: [+p.lon, +p.lat], zoom: 16 }); showPopup([+p.lon, +p.lat], propPopup(p)); }
+  if (b.dataset.r) { const r = REQ[+b.dataset.r], c = CENT[r.muni_code]; if (!c) return;
+    map.flyTo({ center: c, zoom: 12 }); showPopup(c, reqPopup(REQ.filter(x => x.muni_code === r.muni_code))); }
+});
+$('nj-county').onchange = $('nj-q').oninput = () => { njShown = 150; renderNJ(); };
+['prop', 'req'].forEach(k => $('nj-list-' + k).onclick = () => {
+  njList = k; njShown = 150;
+  $('nj-list-prop').setAttribute('aria-pressed', k === 'prop'); $('nj-list-req').setAttribute('aria-pressed', k === 'req');
+  renderNJ();
+});
+document.querySelectorAll('[data-nj]').forEach(cb => cb.onchange = () => {
+  const k = cb.dataset.nj;
+  if (k === 'tracts' && cb.checked && !map.getSource('nj-tracts')) {
+    map.addSource('nj-tracts', { type: 'geojson', data: '../data/vacancy_tracts.geojson' });
+    map.addLayer({ id: 'nj-tracts', type: 'fill', source: 'nj-tracts', paint: {
+      'fill-color': ['step', ['coalesce', ['get', 'pct'], 0], '#fff5eb', 1.5, '#fdd9b5', 3, '#fd8d3c', 5, '#e6550d', 8, '#7f2704'],
+      'fill-opacity': 0.55, 'fill-outline-color': 'rgba(127,39,4,.25)' } }, 'nj-req');
+    map.on('click', 'nj-tracts', e => { if (map.queryRenderedFeatures(e.point, { layers: ['nj-req', 'nj-prop'] }).length) return;
+      const p = e.features[0].properties;
+      showPopup(e.lngLat, `<div class="pop"><h4>Census tract ${esc(p.geoid)}</h4><dl><dt>Other vacant</dt><dd>${fmt(p.other_vacant)} of ${fmt(p.units)} homes (${p.pct ?? 0}%)</dd><dt>Margin</dt><dd>±${fmt(p.moe ?? 0)}</dd><dt>Seasonal</dt><dd>${fmt(p.seasonal)} (not counted)</dd></dl></div>`); });
+    return;
+  }
+  if (map.getLayer('nj-' + k)) map.setLayoutProperty('nj-' + k, 'visibility', cb.checked ? 'visible' : 'none');
+});
+
+/* ---------- Northeast tab ---------- */
+let NE = null, neFeats = [], neShown = 120, neLoading = null, activeCats = null;
+function loadNE() {
+  if (neLoading) return neLoading;
+  $('loading').textContent = 'Loading Northeast places…'; $('loading').hidden = false;
+  neLoading = Promise.all([fetch('../data/ne/places.json').then(r => r.json()), mapReady]).then(([d]) => {
+    NE = d;
+    activeCats = new Set(d.cats.filter(c => !OFF_BY_DEFAULT.has(c)));
+    const counts = new Array(d.cats.length).fill(0);
+    const bounds = d.bounds || {};
+    neFeats = d.rows.map((r, i) => {
+      counts[r[2]]++;
+      return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [r[0], r[1]] },
+        properties: { i, c: d.cats[r[2]], g: r[3], s: (r[6] + ' ' + d.kinds[r[7]] + ' ' + d.srcs[r[5]]).toLowerCase() } };
+    });
+    $('ne-cats').innerHTML = d.cats.map((c, i) => `<li><label><input type="checkbox" value="${esc(c)}"${activeCats.has(c) ? ' checked' : ''}><span class="sw" style="background:${CAT_COLORS[c]}"></span>${esc(c)}</label><span class="count">${fmt(counts[i])}</span></li>`).join('');
+    d.regions.forEach(rg => bounds[rg] && $('ne-region').insertAdjacentHTML('beforeend', `<option value="${rg}">${esc(d.region_names[rg])}</option>`));
+    $('ne-region').onchange = e => {
+      const b = e.target.value ? bounds[e.target.value] : [-80.6, 37.8, -59.5, 49.5];
+      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 30 });
+    };
+    $('ne-summary').textContent = `${fmt(d.rows.length)} places in ${d.regions.length} states and provinces from Maryland to Maine, Quebec and the Maritimes.`;
+    map.addSource('ne', { type: 'geojson', data: { type: 'FeatureCollection', features: neFeats } });
+    map.addLayer({ id: 'ne', type: 'circle', source: 'ne', layout: { 'circle-sort-key': ['-', 1, ['get', 'g']] }, paint: {
+      'circle-radius': neRadius,
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 4, ['case', G, 0.5, 0.9], 9, 1],
+      'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 4, ['case', G, 0.5, 0.9], 9, 1],
+      'circle-color': ['case', ['==', ['get', 'g'], 1], '#ffffff', ['match', ['get', 'c'], ...Object.entries(CAT_COLORS).flat(), '#777']],
+      'circle-stroke-color': ['case', ['==', ['get', 'g'], 1], ['match', ['get', 'c'], ...Object.entries(CAT_COLORS).flat(), '#777'], '#ffffff'],
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['==', ['get', 'g'], 1], 1, 0.3], 12, ['case', ['==', ['get', 'g'], 1], 2, 1]] } }, LABELS);
+    map.on('click', 'ne', e => showPopup(e.features[0].geometry.coordinates, nePopup(+e.features[0].properties.i)));
+    map.on('mouseenter', 'ne', () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', 'ne', () => map.getCanvas().style.cursor = '');
+    map.on('moveend', () => { if (tab === 'ne') { neShown = 120; renderNE(); } });
+    applyNEFilter();
+    $('loading').hidden = true;
+  });
+  return neLoading;
+}
+function nePopup(i) {
+  const r = NE.rows[i], src = NE.srcs[r[5]];
+  const cat = NE.cats[r[2]], guess = r[3] === 1;
+  return `<div class="pop"><h4>${esc(r[6] || NE.kinds[r[7]] || cat)}</h4>` +
+    `<span class="tag"><span class="sw${guess ? ' ring' : ''}" style="${guess ? 'color' : 'background'}:${CAT_COLORS[cat]}"></span>${esc(cat)}${guess ? ', a guess' : ''}</span><dl>` +
+    (NE.kinds[r[7]] ? `<dt>Type</dt><dd>${esc(NE.kinds[r[7]])}</dd>` : '') +
+    `<dt>Status</dt><dd>${esc(NE.statuses[r[8]])}</dd>` + (r[10] ? `<dt>Note</dt><dd>${esc(r[10])}</dd>` : '') +
+    `<dt>Where</dt><dd>${esc(NE.region_names[NE.regions[r[4]]])}</dd>` +
+    `<dt>Source</dt><dd><a href="${esc(link(src, r[9]))}" target="_blank" rel="noopener">${esc(src)}</a></dd>` +
+    `<dt>Coords</dt><dd>${r[1].toFixed(5)}, ${r[0].toFixed(5)}</dd></dl>${refugeBlock(i)}</div>`;
+}
+/* refuge rating: data/ne/refuge.json, aligned with NE.rows; null = not rated (residential or unknown) */
+let REFUGE = null;
+fetch('../data/ne/refuge.json').then(r => r.ok ? r.json() : null).then(d => { REFUGE = d; }).catch(() => {});
+function refugeBlock(i) {
+  if (!REFUGE || !REFUGE.rows || !REFUGE.rows[i]) return '';
+  const [t, sc, w, c, s, sh, hz] = REFUGE.rows[i];
+  const haz = (hz || []).map(h => REFUGE.hazards[h]);
+  return `<div class="refuge"><b>Refuge rating: ${esc(REFUGE.tiers[t])} · ${sc}/100</b><br>` +
+    `Water ${w} · Cover ${c} · Supply ${s} · Shelter ${sh}` +
+    (haz.length ? `<ul>${haz.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : '') +
+    `<div class="small">Theoretical analysis from mapped context only. Not permission to enter.</div></div>`;
+}
+function link(src, ref) {
+  return ({
+    'OpenStreetMap': () => 'https://www.openstreetmap.org/' + ({ n: 'node/', w: 'way/', r: 'relation/' })[ref[0]] + ref.slice(1),
+    'Wikidata': () => 'https://www.wikidata.org/wiki/' + ref,
+    'USGS MRDS': () => 'https://mrdata.usgs.gov/mrds/show-mrds.php?dep_id=' + ref,
+    'MSHA': () => 'https://www.msha.gov/data-and-reports/mine-data-retrieval-system',
+    'Quebec MRNF': () => 'https://www.donneesquebec.ca/recherche/dataset/initiative-nationale-pour-les-mines-orphelines-ou-abandonnees',
+    'Nova Scotia DNRR': () => 'https://gesner.novascotia.ca/amosearch/singlereport.aspx?ShaftID=' + encodeURIComponent(ref),
+    'FCC ASR': () => 'https://wireless2.fcc.gov/UlsApp/AsrSearch/asrRegistration.jsp?regKey=' + ref
+  })[src]();
+}
+function applyNEFilter() {
+  if (!NE) return;
+  const q = $('ne-q').value.trim().toLowerCase();
+  const f = ['all', ['in', ['get', 'c'], ['literal', [...activeCats]]]];
+  if (!$('ne-guess').checked) f.push(['==', ['get', 'g'], 0]);
+  if (q) f.push(['in', q, ['get', 's']]);
+  map.setFilter('ne', f);
+  neShown = 120; renderNE();
+}
+function renderNE() {
+  if (!NE) return;
+  const b = map.getBounds(), q = $('ne-q').value.trim().toLowerCase(), guess = $('ne-guess').checked;
+  const inView = [];
+  for (let i = 0; i < NE.rows.length; i++) {
+    const r = NE.rows[i];
+    if (r[0] < b.getWest() || r[0] > b.getEast() || r[1] < b.getSouth() || r[1] > b.getNorth()) continue;
+    if (!activeCats.has(NE.cats[r[2]]) || (!guess && r[3])) continue;
+    if (q && !neFeats[i].properties.s.includes(q)) continue;
+    inView.push(i);
+  }
+  inView.sort((a, c) => (!NE.rows[a][6] - !NE.rows[c][6]) || NE.rows[a][3] - NE.rows[c][3]);
+  $('ne-count').textContent = inView.length ? `${fmt(inView.length)} places in view${inView.length > neShown ? `, showing ${fmt(neShown)}` : ''}. Named places first.` : 'No places in view with these filters.';
+  $('ne-results').innerHTML = inView.slice(0, neShown).map(i => {
+    const r = NE.rows[i], cat = NE.cats[r[2]], guess = r[3] === 1;
+    return `<li><button type="button" data-i="${i}"><span class="sw${guess ? ' ring' : ''}" style="${guess ? 'color' : 'background'}:${CAT_COLORS[cat]}"></span><span class="t">${esc(r[6] || NE.kinds[r[7]] || cat)}</span><span class="s">${esc(NE.kinds[r[7]] || cat)}, ${esc(NE.statuses[r[8]])}</span></button></li>`;
+  }).join('');
+  $('ne-more').innerHTML = inView.length > neShown ? `<button type="button" id="ne-more-btn">Show ${fmt(Math.min(300, inView.length - neShown))} more</button>` : '';
+  const mb = $('ne-more-btn'); if (mb) mb.onclick = () => { neShown += 300; renderNE(); };
+}
+$('ne-results').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const r = NE.rows[+b.dataset.i];
+  map.flyTo({ center: [r[0], r[1]], zoom: Math.max(map.getZoom(), 15) });
+  showPopup([r[0], r[1]], nePopup(+b.dataset.i));
+});
+$('ne-cats').addEventListener('change', e => { e.target.checked ? activeCats.add(e.target.value) : activeCats.delete(e.target.value); applyNEFilter(); });
+$('cats-all').onclick = () => { activeCats = new Set(NE.cats); $('ne-cats').querySelectorAll('input').forEach(i => i.checked = true); applyNEFilter(); };
+$('cats-none').onclick = () => { activeCats = new Set(); $('ne-cats').querySelectorAll('input').forEach(i => i.checked = false); applyNEFilter(); };
+$('ne-guess').onchange = applyNEFilter;
+let qTimer; $('ne-q').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(applyNEFilter, 200); };
+$('ne-rail').onchange = e => {
+  if (e.target.checked && !map.getSource('ne-rail')) {
+    $('loading').textContent = 'Loading rail lines…'; $('loading').hidden = false;
+    fetch('../data/ne/rail.json').then(r => r.json()).then(d => {
+      map.addSource('ne-rail', { type: 'geojson', data: { type: 'FeatureCollection', features: d.rows.map(r => ({ type: 'Feature',
+        geometry: { type: 'LineString', coordinates: r[3] }, properties: { id: r[0], n: r[1], a: r[2] } })) } });
+      map.addLayer({ id: 'ne-rail', type: 'line', source: 'ne-rail', paint: { 'line-color': '#6b4a2b', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 12, 2.2], 'line-dasharray': [2, 1.5], 'line-opacity': 0.8 } }, map.getLayer('ne') ? 'ne' : LABELS);
+      map.on('click', 'ne-rail', ev => { if (map.queryRenderedFeatures(ev.point, { layers: ['ne'] }).length) return;
+        const p = ev.features[0].properties;
+        showPopup(ev.lngLat, `<div class="pop"><h4>${esc(p.n || 'Unnamed rail line')}</h4><dl><dt>Status</dt><dd>${p.a ? 'abandoned' : 'disused'}</dd><dt>Source</dt><dd><a href="https://www.openstreetmap.org/way/${p.id}" target="_blank" rel="noopener">OpenStreetMap</a></dd></dl></div>`); });
+      $('loading').hidden = true;
+    });
+    return;
+  }
+  if (map.getLayer('ne-rail')) map.setLayoutProperty('ne-rail', 'visibility', e.target.checked ? 'visible' : 'none');
+};
+
+/* ---------- tabs & dialog ---------- */
+let tab = 'nj';
+function setTab(t) {
+  tab = t;
+  ['nj', 'ne'].forEach(x => { $('tab-' + x).setAttribute('aria-selected', x === t); $('pane-' + x).hidden = x !== t; });
+  if (popup) popup.remove();
+  const njLayers = ['nj-req', 'nj-prop', 'nj-tracts'], neLayers = ['ne', 'ne-rail'];
+  const vis = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+  if (t === 'nj') {
+    vis(neLayers, false);
+    document.querySelectorAll('[data-nj]').forEach(cb => map.getLayer('nj-' + cb.dataset.nj) && map.setLayoutProperty('nj-' + cb.dataset.nj, 'visibility', cb.checked ? 'visible' : 'none'));
+    map.fitBounds([[-75.6, 38.9], [-73.9, 41.36]], { padding: 20 });
+  } else {
+    vis(njLayers, false);
+    loadNE().then(() => {
+      vis(['ne'], true); if ($('ne-rail').checked) vis(['ne-rail'], true);
+      if (!$('ne-region').value) map.fitBounds([[-80.6, 37.8], [-59.5, 49.5]], { padding: 20 });
+      renderNE();
+    });
+  }
+  history.replaceState(null, '', t === 'ne' ? '#northeast' : '#nj');
+}
+$('tab-nj').onclick = () => setTab('nj');
+$('tab-ne').onclick = () => setTab('ne');
+document.querySelector('nav.tabs').addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const t = tab === 'nj' ? 'ne' : 'nj'; setTab(t); $('tab-' + t).focus(); }
+});
+$('open-about').onclick = () => $('about').showModal();
+$('close-about').onclick = () => $('about').close();
+$('about').addEventListener('click', e => { if (e.target === $('about')) $('about').close(); });
+if (location.hash === '#northeast') mapReady.then(() => setTab('ne'));
+</script>
+</body>
+</html>

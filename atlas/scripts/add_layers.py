@@ -735,9 +735,13 @@ if os.path.exists("raw/more/retired_plants.json"):
         if (r.get("mw") or 0) < 5 or re.search(r"solar|storage", r.get("fuels") or "", re.I): continue
         k = county(r["lat"], r["lon"])
         if k is None: continue
+        part = r.get("retired", 0) < r.get("gens", 0)
+        if part and re.search(r"solar|storage|wind", r.get("fuels_retired") or "", re.I): continue
         add({"i": f"eia{r['id']}", "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI["power"], "s": meta["states"].index("disused"), "cd": 6, "lp": 0,
-             "l": f"Retired power plant ({r.get('fuels') or 'fuel unknown'})", "n": r["name"], "k": k,
-             "x": {"Capacity (MW)": round(r["mw"], 1), "Generators": r["gens"], "Last unit retired": (r.get("last_retired") or "")[:7], "Town": r.get("city")},
+             "l": (f"Power plant with retired units ({r.get('fuels_retired') or 'fuel unknown'}); newer units still run" if part else f"Retired power plant ({r.get('fuels') or 'fuel unknown'})"), "n": r["name"], "k": k,
+             "x": {"Capacity (MW)": round(r["mw"], 1), "Generators": r["gens"], **({"Retired": f"{r['retired']} of {r['gens']} generators, {round(r.get('mw_retired') or 0)} MW"} if part else {}),
+                   "Last unit retired": (r.get("last_retired") or "")[:7], "Town": r.get("city"),
+                   **({"Note": "Part of the site is an operating power plant. Retired buildings may stand next to live equipment."} if part else {})},
              "src": "https://www.eia.gov/electricity/data/eia860/"}, "EIA retired plants")
 print("new classes", dict(nadd))
 

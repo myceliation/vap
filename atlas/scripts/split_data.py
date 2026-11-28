@@ -9,13 +9,14 @@
   d/<county>.json  full details for each place, loaded when its card opens.
 """
 import gzip, json, math, os, struct
-d = json.load(open("site/data/sites.json")); S = d["sites"]; meta = d["meta"]
+d = json.load(open("site/data/sites.json")); S = d["sites"]; meta = d["meta"]; meta.setdefault("tt", ["Steady or growing town", "Shrinking town", "Town trend unknown"])
+if "Not rated" not in meta["tiers"]: meta["tiers"].append("Not rated")  # regions whose places could not all be rated share this list
 def cell(s): return f"{math.floor(s['a'])}_{math.floor(s['o'])}"
 S.sort(key=lambda s: (cell(s), s["a"], s["o"]))
 L = []; Li = {}; per = {}; cells = []
-CORE = {"a", "o", "c", "s", "cd", "lp", "k", "r", "rs", "sz", "l", "n", "d"}
+CORE = {"a", "o", "c", "s", "cd", "lp", "k", "r", "rs", "sz", "tt", "l", "n", "d"}
 cols = {"lat": ("i4", []), "lon": ("i4", []), "c": ("u1", []), "s": ("u1", []), "cd": ("u1", []), "lp": ("u1", []), "r": ("u1", []),
-        "rs": ("u1", []), "sz": ("u1", []), "k": ("u2", []), "li": ("u2", []), "j": ("u4", [])}
+        "rs": ("u1", []), "sz": ("u1", []), "tt": ("u1", []), "k": ("u2", []), "li": ("u2", []), "j": ("u4", [])}
 names = {}
 for s in S:
     l = s.get("l", "")
@@ -26,7 +27,7 @@ for s in S:
     if not cells or cells[-1][0] != ck: cells.append([ck, len(cols["lat"][1]), 0])
     cells[-1][2] += 1
     for key, v in (("lat", round(s["a"] * 1e5)), ("lon", round(s["o"] * 1e5)), ("c", s["c"]), ("s", s["s"]), ("cd", s.get("cd", 0)), ("lp", s.get("lp", 0)),
-                   ("r", s.get("r", 3)), ("rs", s.get("rs", 0)), ("sz", s.get("sz", 4)), ("k", k), ("li", Li[l]), ("j", j)):
+                   ("r", s.get("r", 3)), ("rs", s.get("rs", 0)), ("sz", s.get("sz", 4)), ("tt", s.get("tt", 2)), ("k", k), ("li", Li[l]), ("j", j)):
         cols[key][1].append(v)
     names.setdefault(ck, []).append([s.get("n") or "", (s.get("d") or "")[:90]])
 assert len(L) < 65536 and len(meta["counties"]) < 65536
@@ -35,6 +36,7 @@ for key, (t, vals) in cols.items():
     fmt = {"i4": "i", "u1": "B", "u2": "H", "u4": "I"}[t]
     while len(buf) % 4: buf.append(0)  # typed arrays need aligned offsets
     layout.append([key, t, len(buf)]); buf += struct.pack(f"<{n}{fmt}", *vals)
+OUT = os.environ.get("OUT", "site/data")
 os.makedirs("site/data/d", exist_ok=True); os.makedirs("site/data/n", exist_ok=True)
 for sub in ("d", "n"):
     for f in os.listdir(f"site/data/{sub}"): os.remove(f"site/data/{sub}/{f}")

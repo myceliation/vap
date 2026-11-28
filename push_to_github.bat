@@ -8,6 +8,9 @@ rem  First run: installs Git and the GitHub CLI if missing (via winget), opens
 rem  a browser once so you can log in to GitHub, creates the repo, pushes, and
 rem  enables Pages. Later runs: commits whatever changed and pushes.
 rem  Raw OPRA files in data\raw\ are never uploaded (see .gitignore).
+rem  Map data goes to separate repositories (atlas-data, atlas-data-<region>), each
+rem  its own Pages site with its own 1 GB allowance, as one commit that replaces
+rem  the last one, so no history piles up.
 rem ==========================================================================
 set "OWNER=myceliation"
 set "REPO=vap"
@@ -57,6 +60,10 @@ git config user.name  >nul 2>&1 || git config user.name "%GHLOGIN%"
 git config user.email >nul 2>&1 || git config user.email "%GHID%+%GHLOGIN%@users.noreply.github.com"
 git branch -M main
 
+rem ---- retired files: the site now deploys straight from main, data from atlas-data
+if exist ".github\workflows\pages.yml" del /f /q ".github\workflows\pages.yml"
+if exist ".github\workflows\atlas.yml" del /f /q ".github\workflows\atlas.yml"
+
 rem ---- commit --------------------------------------------------------------
 git add -A
 git diff --cached --quiet && (echo Nothing new to commit.) || (
@@ -71,33 +78,20 @@ gh repo view %OWNER%/%REPO% >nul 2>&1 || (
 )
 git remote get-url origin >nul 2>&1 || git remote add origin https://github.com/%OWNER%/%REPO%.git
 git remote set-url origin https://github.com/%OWNER%/%REPO%.git
-rem ---- map data: one commit on the atlas-data branch, replaced each time (no history) ----
-if exist "atlas\data\meta.json" (
-  echo Uploading map data...
-  set "GIT_INDEX_FILE=%CD%\.git\atlas-data.index"
-  if exist ".git\atlas-data.index" del /f /q ".git\atlas-data.index"
-  git --work-tree=atlas\data add -A -f -- . ":!st" ":!st_half" ":!sites.json" ":!base.json" ":!lines.json" ":!core.json" ":!pts.json" || goto :fail
-  for /f %%T in ('git --work-tree^=atlas\data write-tree') do set "DTREE=%%T"
-  set "GIT_INDEX_FILE="
-)
-set "GIT_INDEX_FILE="
-if defined DTREE (
-  for /f %%C in ('git commit-tree %DTREE% -m "Map data"') do set "DCOMMIT=%%C"
-)
-if defined DCOMMIT git push -f origin %DCOMMIT%:refs/heads/atlas-data || goto :fail
+rem ---- map data: separate repositories, published before the page that reads them
+call :pubdata "atlas\data" "atlas-data" core || goto :fail
+if exist "atlas\regions" for /d %%R in ("atlas\regions\*") do call :pubdata "%%R" "atlas-data-%%~nxR" || goto :fail
+git push origin --delete atlas-data >nul 2>&1
 git push -u origin main || goto :fail
 
-rem ---- GitHub Pages --------------------------------------------------------
+rem ---- GitHub Pages: build straight from the main branch ---------------------
 gh api repos/%OWNER%/%REPO%/pages >nul 2>&1
 if errorlevel 1 (
   echo Turning on GitHub Pages...
-  gh api -X POST repos/%OWNER%/%REPO%/pages -f build_type=workflow >nul || goto :fail
+  gh api -X POST repos/%OWNER%/%REPO%/pages -f "source[branch]=main" -f "source[path]=/" >nul || goto :fail
 ) else (
-  gh api -X PUT repos/%OWNER%/%REPO%/pages -f build_type=workflow >nul
+  gh api -X PUT repos/%OWNER%/%REPO%/pages -f build_type=legacy -f "source[branch]=main" -f "source[path]=/" >nul
 )
-rem the Publish site workflow deploys on every push; start it once by hand too in case this push changed nothing
-gh workflow run pages.yml --ref main >nul 2>&1
-
 echo.
 echo Done. The page lives at https://%OWNER%.github.io/%REPO%/
 echo The first build takes a minute or two; refresh if it 404s.
@@ -113,3 +107,26 @@ echo Something went wrong above. Nothing on your PC was deleted; fix the
 echo message shown and run this script again - it picks up where it stopped.
 pause
 exit /b 1
+
+:pubdata
+rem %1 = data folder, %2 = repository name, %3 = "core" for the main data site (gets the monthly rebuild workflow).
+rem Publishes the folder as that repository's only commit.
+if not exist "%~1\meta.json" exit /b 0
+echo Uploading map data from %~1 to %OWNER%/%~2 ...
+if /i "%~3"=="core" (xcopy /e /i /y /q "atlas\datarepo" "%~1" >nul) else (copy /y "atlas\datarepo\.nojekyll" "%~1\" >nul & copy /y "atlas\datarepo\README.md" "%~1\" >nul)
+gh repo view %OWNER%/%~2 >nul 2>&1 || gh repo create %OWNER%/%~2 --public --description "Map data for the Decay Atlas, myceliation.github.io/vap" >nul || exit /b 1
+set "GIT_INDEX_FILE=%CD%\.git\pubdata.index"
+if exist "%CD%\.git\pubdata.index" del /f /q "%CD%\.git\pubdata.index"
+git --work-tree="%~1" add -A -f -- . ":!st" ":!st_half" ":!sites.json" ":!base.json" ":!lines.json" ":!core.json" ":!pts.json"
+if errorlevel 1 (set "GIT_INDEX_FILE=" & exit /b 1)
+set "DTREE="
+for /f %%T in ('git --work-tree^="%~1" write-tree') do set "DTREE=%%T"
+set "GIT_INDEX_FILE="
+if not defined DTREE exit /b 1
+set "DCOMMIT="
+for /f %%C in ('git commit-tree %DTREE% -m "Map data"') do set "DCOMMIT=%%C"
+if not defined DCOMMIT exit /b 1
+git push -f https://github.com/%OWNER%/%~2.git %DCOMMIT%:refs/heads/main || exit /b 1
+gh api repos/%OWNER%/%~2/pages >nul 2>&1 || gh api -X POST repos/%OWNER%/%~2/pages -f "source[branch]=main" -f "source[path]=/" >nul
+echo   done: https://%OWNER%.github.io/%~2/
+exit /b 0

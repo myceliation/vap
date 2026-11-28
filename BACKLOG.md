@@ -46,6 +46,23 @@ Everything requested in the Decay Atlas chat (26 Nov 2026), with status. "Done" 
 
 - 27 Nov: hosting structure for the Northeast. Places are packed columns (pts.bin.gz, 0.58 MB for 65,218 places; unpacked in the browser), names load per 1-degree cell (n/), details per county (d/), the full basemap per 1-degree cell (b/, l/) only when zoomed in. Street detail on the live site comes from OpenStreetMap tiles at zoom 14+, so the 69 MB of bundled street tiles is no longer published (kept only for the Claude preview). Map data is no longer in main's history: push_to_github.bat and the monthly workflow put it on the atlas-data branch as a single replaced commit, and the Publish site workflow (pages.yml) deploys main plus that branch to Pages. Published size went from about 120 MB to about 59 MB.
 
+- 28 Nov: hosting fixed and the Northeast added. myceliation.github.io/vap/ is now the Decay Atlas; the old VAP page is at /vap/archive/. Map data lives in separate repositories, each its own Pages site with its own 1 GB allowance: atlas-data (core region) and atlas-data-ny, -pa, -md, -ne (New England), -ca (Quebec and the Maritimes). push_to_github.bat publishes each as a single replaced commit. The Northeast regions add 56,861 places: the OpenStreetMap, Wikidata, USGS MRDS, MSHA, FCC and provincial mine layer with refuge ratings (40,013 outside the core), Overture closed places (9,165), EPA brownfields (5,011) and Superfund sites (278), dams (1,700), formerly used defense sites (948), retired power plants (127), and 11 explorer-list pins. Built by ne_regions.py.
+
+- 28 Nov (later): status classes and new building classes, whole map.
+  - New conditions: "Slated for demolition", "Seized or forfeited", "Unsold at tax or sheriff sale". City records: Philadelphia condemned and demolition permits, New York demolition permits (core); Baltimore vacant-building notices and in-rem tax foreclosures, Pittsburgh condemned buildings (regions). Owner names are not kept.
+  - NJ WARN closing notices 2021-2026 matched to places (hotels, stores, hospitals, schools and similar only).
+  - Hand-checked places in atlas/inputs/checked_places.json (18): DoubleTree Somerset (closing 2026), 100 and 200 Kimball Drive, 4 Gatehall Drive, 5 Wood Hollow Road (to be demolished 2027), 2 Hilton Court, 6 Sylvan Way, 7 Campus Drive, 20-30 Lanidex Plaza West, 169 Lackawanna Avenue, Mountain Lakes Club, Old Orchard, Royce Brook East, Apple Ridge, High Mountain, Oak Ridge, Jersey Journal Building, Imperial Tower. Not added: 399 Jefferson Road (re-occupied by Wonder and others).
+  - Power plants with some retired units now included (EIA-860 via PUDL): Gilbert, Sayreville, Kearny, Portland (PA), Sewaren, Linden, Burlington, Martins Creek and 19 more, labelled "newer units still run".
+  - News scan (atlas/scripts/news_scan.py): searches the WordPress search API of 91 local, regional and statewide news sites (list in news_sites.txt) for status words and for "abandoned"/"closed" plus each building class; keeps sentences pairing a street address with a status word; geocodes with the Census geocoder; stores headline, date and link only. Runs in the harvest app (News step), in the monthly build, or by hand: python news_scan.py --out raw/news. Sites that refuse the API are skipped (NJBIZ, TAPinto, Insider NJ, Universal Hub and others).
+  - Harvest app: News step, extra news sites box, and an "Open pages to save by hand" button for files the cloud cannot fetch (DTIC Walpack survey, US Marshals and Treasury forfeiture sales, NELSAP, Parsippany redevelopment resolutions).
+  - New classes (fetch_more_classes.py, fetch_bunkers.py, fetch_civic.py; OSM, Wikidata, Wikipedia categories, FDIC): caves and rock shelters (new category), castles, bunkers, closed roller and ice rinks, play centers, trampoline parks, water parks, arcades, bowling alleys, gyms and rec centers; closed bank branches since 2019 that no bank reuses (FDIC, about 3,700); former police and fire stations, town halls, courthouses, post offices, libraries; closed lodges and clubs and historic Masonic, Odd Fellows, Grange and Elks halls (use not checked); abandoned railroad and road tunnels; arsenals, ammunition plants and FUSRAP nuclear sites where Wikipedia lists them. Active police or military weapons storage is not mapped.
+  - Shrinking towns: every US town and township gets its 2000, 2020 and 2023 population (Census bulk files; the Census API now needs a key). A town is "shrinking" if it lost 10% or more from 2000 to 2020, or 5% or more and is still losing people. Shown on place cards and as a Town trend filter.
+  - Page: Area filter (whole map, Mid-Atlantic, New England, eastern Canada, or one state or province); the county list follows it; "Whole map" clears it.
+  - Search sweep (atlas/scripts/search_sweep.py, harvest app step 8): clustered boolean searches, ("abandoned" OR "permanently closed" OR "shuttered" OR "vacant" OR "demolished") "<class>" "<county>" <state>, for 66 classes in 250 counties (16,500 searches). Free: the ddgs library or your own SearXNG server. Resumable; backs off and stops when an engine refuses. Reads result pages (respecting robots.txt, skipping social sites), keeps addresses next to status words, geocodes them and keeps only those inside the searched county. Output search/sweep_hits.json; add_status.py and ne_regions.py read it from raw/search/.
+- Closed public schools (NCES school directory via the Urban Institute Education Data API, 1998-2023; 4,076 closed or inactive schools not reused as a school) and closed hospitals (CMS Provider of Services file; 487 addresses whose certification ended with no hospital there now, including psychiatric, long-term care and children's hospitals). Script fetch_closed_facilities.py.
+- Search sweep widened to the whole map by default (about 20,000 searches): every class in every county, plus per-county searches for sheriff and tax sales, condemned buildings, seized or forfeited property, buildings slated for demolition, stalled construction, buildings vacant for years, ghost and dying towns, Reddit, Patch, urbex sites, NJ redevelopment areas, French searches for Quebec and New Brunswick, and a site: search of every outlet in news_outlets.json (579 outlets: Wikipedia newspaper categories plus a hand list). The news scan also tries every outlet's WordPress API. The harvest app's Reddit step lists 32 Northeast and general urbex subreddits and skips any that do not exist; "Update news outlet list" adds more outlets from Wikipedia (rate-limited from the cloud, works from a home connection).
+- Coverage table by class and region: raw/coverage.md from scripts/coverage.py; use it to pick the next gaps.
+
 ## Not reached yet from the big class list
 - Still to find: CCC camps (ccclegacy.org camp lists load only in a browser; NPS appendix tables list camp numbers and towns), towns flooded by reservoirs, Blue Acres buyouts (parcel owner names are blank for public land in the NJGIN composite; ask NJDEP or use county tax lists), PA and NY former malls, Cinema Treasures closed theaters (no export).
 - OSM class tile 39,-74 (Atlantic/Ocean shore) still times out on the Overpass mirror; rerun scripts/osm_classes.py.
@@ -77,7 +94,7 @@ No single national register exists; records are kept by whoever did the taking. 
 
 ## Top priority next: Northeast at the same fidelity
 
-The new layers cover only the 58-county NJ region. To match it for MD→ME, QC and the Maritimes: widen region.py to the Northeast states and provinces; run Overture closed/open, Wikidata, OSM camps/names/military/graves/orchards per 1-degree tile (about 200 tiles); EPA SDWIS for all Northeast states (Canada has no equivalent); state land-use change where it exists (most states lack NJ's series; use NLCD 2001–2021 change instead); then rate. Expect several hours of fetching; best run in GitHub Actions or on the PC. The data format and Pages deploy are ready for it (27 Nov); still to do is widening region.py and splitting the fetch into one Actions job per state (each job is capped at 6 hours).
+The new layers cover only the 58-county NJ region. To match it for MD→ME, QC and the Maritimes: widen region.py to the Northeast states and provinces; run Overture closed/open, Wikidata, OSM camps/names/military/graves/orchards per 1-degree tile (about 200 tiles); EPA SDWIS for all Northeast states (Canada has no equivalent); state land-use change where it exists (most states lack NJ's series; use NLCD 2001–2021 change instead); then rate. Expect several hours of fetching; best run in GitHub Actions or on the PC. The data format and Pages deploy are ready for it (27 Nov); first pass done 28 Nov (see Done). Still to reach NJ-region detail in the rest of the Northeast: the Overpass-based layers (osm_classes, graves, military relics, campgrounds, camp and resort names), Wikidata decay items, Overture building sizes, state contamination lists (NY DEC, PA DEP, MassDEP and others), state land-use change, and refuge ratings for the 17,365 places that are not yet rated.
 
 ## In progress at the end of the session
 
@@ -85,6 +102,16 @@ The new layers cover only the 58-county NJ region. To match it for MD→ME, QC a
 
 - Map owner's status reports applied with dates (see USER in add_layers.py). Systemic lesson: an EPA water system closing does not mean the place closed.
 - Name lookup of 1,577 deactivated EPA camp/resort water systems done; 1,254 are still ZIP-level only. Next pass: NJGIN parcel owner search, county histories, historical topo maps.
+
+## Requested 28 Nov, still to do
+- Full class-by-class news scan (132 extra searches per site) is too slow for one sitting; it runs in the monthly build and in the harvest app. The quick pass (status words only) is on the map.
+- Wikidata query service was rate-limiting during an outage (one request a minute); the Wikidata part of the new classes and the Wikidata list of news outlets need a rerun.
+- Vacancy rates for the town trend need a free Census API key (ACS table B25004). Canada town trends: Statistics Canada census subdivisions.
+- Stalled high-rises: SkyscraperPage "on hold" lists; CMBS delinquency reports are paid.
+- Cancelled FCC antenna registrations (towers), ISED (Canada) and Teleglobe earth stations.
+- Golf courses: compare current OSM/Overture golf courses with older ones to find closed courses systematically.
+- Overpass layers for the Northeast still missing: osm_classes, graves, military relics, campgrounds.
+- Declined: finding private homes through amateur radio licence addresses; mapping active police or military weapons storage.
 
 ## Not done yet
 
@@ -135,7 +162,7 @@ Saved for when the PC is set up again.
 
 ## Declined (with reasons given in chat)
 
-- Scraping search-engine result pages (Google, Bing, Yandex, DDG and others) or routing around Reddit's block through archives or mirrors.
+- Routing around Reddit's block through archives or mirrors. (Search-engine sweeps are now a user-run tool: see search_sweep.py, 28 Nov.)
 - Scraping Facebook groups, Discord or urbexology.com.
 
 ## Publishing

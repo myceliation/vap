@@ -1,0 +1,259 @@
+{
+ "about": "Places checked by hand against news reports or listings. add_status.py adds each one, or updates the matching place already on the map. Fields: n name, a/o latitude/longitude, c category, s state, cd condition, l label, x details, src source link.",
+ "places": [
+  {
+   "n": "DoubleTree by Hilton Somerset Hotel and Conference Center",
+   "a": 40.5372,
+   "o": -74.51912,
+   "c": "business",
+   "s": "disused",
+   "cd": "Condition not verified",
+   "l": "Hotel and conference center, closed 2026",
+   "x": {
+    "Status": "The owner announced in May 2026 that the hotel would close permanently that summer (NJBIZ, 8 May 2026).",
+    "Address": "200 Atrium Drive, Somerset (Franklin Township)"
+   },
+   "src": "https://njbiz.com/doubletree-hilton-somerset-hotel-conference-center-closing/"
+  },
+  {
+   "n": "200 Kimball Drive (Center of Morris County)",
+   "a": 40.86025,
+   "o": -74.40845,
+   "c": "campus",
+   "s": "vacant",
+   "cd": "Limbo: owned, vacant, awaiting a buyer",
+   "l": "Vacant office building, 175,000 sq ft",
+   "x": {
+    "Status": "Five-story office building listed as vacant and for sale since December 2022.",
+    "Address": "200 Kimball Drive, Parsippany"
+   },
+   "src": "https://www.loopnet.com/Listing/200-Kimball-Dr-Parsippany-NJ/27407404"
+  },
+  {
+   "n": "100 Kimball Drive (Center of Morris County Phase II)",
+   "a": 40.85977,
+   "o": -74.40625,
+   "c": "campus",
+   "s": "vacant",
+   "cd": "Limbo: owned, vacant, awaiting a buyer",
+   "l": "Vacant office building, 175,000 sq ft",
+   "x": {
+    "Status": "Office building listed with tenancy vacant (listing updated May 2026).",
+    "Address": "100 Kimball Drive, Parsippany"
+   },
+   "src": "https://www.commercialcafe.com/commercial-property/us/nj/parsippany/the-center-of-morris-county-phase-ii-100-kimball-drive/"
+  },
+  {
+   "n": "4 Gatehall Drive (former B&G Foods headquarters)",
+   "a": 40.8467,
+   "o": -74.46101,
+   "c": "campus",
+   "s": "vacant",
+   "cd": "Limbo: owned, vacant, awaiting a buyer",
+   "l": "Vacant office building, about 265,000 sq ft",
+   "x": {
+    "Status": "B&G Foods moved its headquarters to 8 Sylvan Way by the end of 2025. The Parsippany Planning Board found 4 Gatehall Drive to be a non-condemnation area in need of redevelopment.",
+    "Address": "4 Gatehall Drive, Parsippany"
+   },
+   "src": "https://parsippanyfocus.com/bg-foods-signs-lease-to-relocate-corporate-headquarters/"
+  },
+  {
+   "n": "5 Wood Hollow Road",
+   "a": 40.85805,
+   "o": -74.41789,
+   "c": "campus",
+   "s": "documented",
+   "cd": "Slated for demolition",
+   "l": "Office building, 330,000 sq ft, to be demolished 2027",
+   "x": {
+    "Status": "Deugen Development bought the building in June 2026 to replace it with a warehouse. Tenants are to leave by the end of 2026 and demolition is to start in late spring 2027.",
+    "Address": "5 Wood Hollow Road, Parsippany",
+    "Architect": "Gwathmey Siegel & Associates"
+   },
+   "src": "https://parsippanyfocus.com/30-8-million-loan-paves-way-for-demolition-of-parsippany-office-building-and-new-industrial-facility/"
+  },
+  {
+   "n": "2 Hilton Court (former Daiichi Sankyo building)",
+   "a": 40.84088,
+   "o": -74.45436,
+   "c": "campus",
+   "s": "documented",
+   "cd": "Demolished",
+   "l": "Office building, vacant from 2016, demolished for a warehouse",
+   "x": {
+    "Status": "Daiichi Sankyo left in 2016 but kept the lease on the empty building until December 2022. It was then demolished for a warehouse.",
+    "Address": "2 Hilton Court, Parsippany"
+   },
+   "src": "https://parsippanyfocus.com/?p=123730"
+  },
+  {
+   "n": "6 Sylvan Way (former Avis Budget Group headquarters)",
+   "a": 40.8486,
+   "o": -74.45534,
+   "c": "campus",
+   "s": "documented",
+   "cd": "Demolished",
+   "l": "Corporate headquarters, demolished",
+   "x": {
+    "Status": "Avis Budget Group moved out in January 2023. The building was demolished for apartments and a Life Time fitness center.",
+    "Address": "6 Sylvan Way, Parsippany"
+   },
+   "src": "https://parsippanyfocus.com/?p=129114"
+  },
+  {
+   "n": "7 Campus Drive",
+   "a": 40.84365,
+   "o": -74.45272,
+   "c": "campus",
+   "s": "documented",
+   "cd": "Demolished",
+   "l": "Vacant office building, demolished for a warehouse",
+   "x": {
+    "Status": "The vacant 155,000 sq ft office building was bought in 2025 and replaced by a 128,000 sq ft warehouse (completed 2026).",
+    "Address": "7 Campus Drive, Parsippany"
+   },
+   "src": "https://re-nj.com/saxum-penwood-eye-new-warehouse-project-in-parsippany-after-buying-vacant-office-building/"
+  },
+  {
+   "n": "20 and 30 Lanidex Plaza West",
+   "a": 40.86441,
+   "o": -74.42814,
+   "c": "campus",
+   "s": "documented",
+   "cd": "Demolished",
+   "l": "Defunct office building, demolished for a warehouse",
+   "x": {
+    "Status": "Bought in 2024; the single-story office building was demolished in early 2025 for a 140,000 sq ft warehouse.",
+    "Address": "20 Lanidex Plaza West, Parsippany"
+   },
+   "src": "https://re-nj.com/developers-land-22-million-construction-loan-for-140000-sq-ft-parsippany-warehouse-project/"
+  },
+  {
+   "n": "169 Lackawanna Avenue",
+   "a": 40.87818,
+   "o": -74.45287,
+   "c": "campus",
+   "s": "documented",
+   "cd": "Condition not verified",
+   "l": "Former office property, being replaced by a warehouse",
+   "x": {
+    "Status": "A 281,000 sq ft warehouse is planned on the former office property (June 2026). Check whether the old building still stands.",
+    "Address": "169 Lackawanna Avenue, Parsippany"
+   },
+   "src": "https://re-nj.com/greek-teams-with-hampshire-principal-for-281000-sq-ft-warehouse-project-in-parsippany/"
+  },
+  {
+   "n": "Mountain Lakes Club",
+   "a": 40.89174,
+   "o": -74.43958,
+   "c": "recreation",
+   "s": "disused",
+   "cd": "Condition not verified",
+   "l": "Lakefront social club, closed 2024 after 110 years",
+   "x": {
+    "Status": "The club, founded in 1914, closed after Labor Day weekend. Plans for the building were not announced.",
+    "Address": "Lake Drive, Mountain Lakes"
+   },
+   "src": "https://patch.com/new-jersey/parsippany/historic-morris-county-club-closing-down-after-110-years"
+  },
+  {
+   "n": "Old Orchard Country Club",
+   "a": 40.3001,
+   "o": -74.03411,
+   "c": "recreation",
+   "s": "disused",
+   "cd": "Slated for demolition",
+   "l": "Golf club (1929), closed 2025; redevelopment approved",
+   "x": {
+    "Status": "The 18-hole course closed in 2025. Plans approved in 2024 call for 145 age-restricted homes, commercial space and about 35 acres of open space.",
+    "Address": "54 Monmouth Road, Eatontown",
+    "Designer": "A. W. Tillinghast"
+   },
+   "src": "https://nj1015.com/old-orchard-golf-course-closure/"
+  },
+  {
+   "n": "Royce Brook Golf Club, East Course",
+   "a": 40.50757,
+   "o": -74.60469,
+   "c": "recreation",
+   "s": "disused",
+   "cd": "Condition not verified",
+   "l": "Public golf course (1998), closed; land sold for housing",
+   "x": {
+    "Status": "The East Course closed and most of it was sold to a home builder. The private West Course and clubhouse still operate.",
+    "Address": "201 Hamilton Road, Hillsborough (point is the clubhouse)"
+   },
+   "src": "https://www.golfpass.com/courses/19955-royce-brook-golf-club-east-golf-course/"
+  },
+  {
+   "n": "Apple Ridge Country Club",
+   "a": 41.078,
+   "o": -74.112,
+   "c": "recreation",
+   "s": "documented",
+   "cd": "Demolished",
+   "l": "Private golf club (1965), closed 2015; now housing",
+   "x": {
+    "Status": "Closed in 2015 and built over with homes by Toll Brothers.",
+    "Address": "269 East Crescent Avenue, Mahwah (approximate point)"
+   },
+   "src": "https://foretee.com/courses/new-jersey/mahwah/usa/apple-ridge-country-club-closed-2015/8057/"
+  },
+  {
+   "n": "High Mountain Golf Club",
+   "a": 40.98912,
+   "o": -74.19984,
+   "c": "recreation",
+   "s": "documented",
+   "cd": "Demolished",
+   "l": "Semi-private golf course (1966), closed 2014; now housing",
+   "x": {
+    "Status": "Closed in December 2014. The 131 acres became the Reserve at Franklin Lakes housing development.",
+    "Address": "845 Ewing Avenue, Franklin Lakes"
+   },
+   "src": "https://www.njsga.org/communications/news-archive/highmountain14/"
+  },
+  {
+   "n": "Oak Ridge Golf Course (now Oak Ridge Park)",
+   "a": 40.60778,
+   "o": -74.34889,
+   "c": "recreation",
+   "s": "documented",
+   "cd": "Active: operating, reopened or reused",
+   "l": "County golf course (1927), closed 2009; now a park",
+   "x": {
+    "Status": "Union County closed the course in 2009 and turned it into Oak Ridge Park.",
+    "Address": "136 Oak Ridge Road, Clark"
+   },
+   "src": "https://en.wikipedia.org/wiki/Oak_Ridge_Park"
+  },
+  {
+   "n": "Jersey Journal Building",
+   "a": 40.73044,
+   "o": -74.06398,
+   "c": "campus",
+   "s": "vacant",
+   "cd": "Limbo: owned, vacant, awaiting a buyer",
+   "l": "Former newspaper headquarters, empty since 2014",
+   "x": {
+    "Status": "The Jersey Journal moved out in 2014. The owner plans a 71-story tower behind the preserved facade and neon sign; the revised plan still needs Planning Board approval.",
+    "Address": "30 Journal Square, Jersey City"
+   },
+   "src": "https://jerseydigs.com/?p=101635"
+  },
+  {
+   "n": "Imperial Tower construction site",
+   "a": 40.73432,
+   "o": -74.06295,
+   "c": "building",
+   "s": "documented",
+   "cd": "Active: operating, reopened or reused",
+   "l": "Tower construction stalled 2024–2026, now restarted",
+   "x": {
+    "Status": "Work began in late 2023 and stopped in 2024 with the concrete frame a few floors up while the design grew to 56 stories. Construction restarted after a $220 million loan in June 2026.",
+    "Address": "2966 John F. Kennedy Boulevard, Jersey City"
+   },
+   "src": "https://jerseydigs.com/imperial-tower-jersey-city-financing/"
+  }
+ ]
+}
