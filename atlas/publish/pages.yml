@@ -16,11 +16,8 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Collect the public pages
@@ -36,5 +33,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  # Deploying in its own job gives GitHub time to register the uploaded files; on 28 Nov a deploy in the same job
+  # failed with "No artifacts named github-pages were found". The second attempt below covers the same delay.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait and try again
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

@@ -23,6 +23,9 @@ CLASSES = [
     ("Indoor play center or trampoline park", r"play cent|playland|trampoline|fun cent|discovery zone|chuck e|laser tag|arcade"),
     ("Indoor water park", r"indoor water ?park|water ?park"), ("Recreation or community center", r"recreation cent|community cent|rec center|\bymca\b|ywca"),
     ("Gym or health club", r"\bgym\b|fitness|health club|athletic club|racquet"), ("Bunker", r"bunker"),
+    ("Ship, hulk or boat wreck", r"\bwreck|hulk|shipwreck|ghost ship|boat graveyard|barge"), ("Railcar or locomotive", r"railcar|railway car|locomotive|caboose|trolley|boxcar"),
+    ("Junkyard or salvage yard", r"junk ?yard|salvage|scrap"), ("Aircraft wreck", r"aircraft wreck|plane wreck"), ("Abandoned airfield", r"airfield|aerodrome"),
+    ("Pier", r"\bpier"), ("Canal", r"\bcanal"), ("Silo or water tower", r"\bsilo|water tower|water tank"), ("Ski lift", r"ski lift|chairlift|t-bar"),
     ("Cemetery", r"cemetery|burial|graveyard"), ("Ghost town or village", r"ghost town|village site|abandoned village|lost town"),
 ]
 regions = [("NJ core", "site/data/sites.json")] + [(r.upper(), f"ne/{r}/site/data/sites.json") for r in ("ny", "pa", "md", "ne", "ca")]

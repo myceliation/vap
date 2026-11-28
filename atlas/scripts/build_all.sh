@@ -31,7 +31,8 @@ python scripts/fetch_more_classes.py || true  # caves, castles, closed rinks, pl
 python scripts/fetch_bunkers.py || true       # bunkers (OSM) and a slow Wikidata retry
 python scripts/fetch_civic.py || true         # FDIC closed bank branches, former civic buildings, lodges, abandoned tunnels
 python scripts/town_trends.py fetch || true
-python scripts/fetch_closed_facilities.py || true  # NCES closed public schools, CMS closed hospitals   # Census town populations 2000-2023 for the shrinking-town filter
+python scripts/fetch_closed_facilities.py || true  # NCES closed public schools, CMS closed hospitals
+python scripts/fetch_wrecks.py || true  # ship wrecks and hulks, railcars, junkyards, drive-ins, airfields, piers, canals, dams, ski lifts, towers   # Census town populations 2000-2023 for the shrinking-town filter
 python scripts/parse_lists.py       # Carnegie libraries, NELSAP ski areas, former NJ malls
 python scripts/overture_bigbuildings.py  # building footprints over ~1,000 m2 for the size rating
 python scripts/osm_orchards.py      # orchards (abandoned tags; others kept only on protected land)

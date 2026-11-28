@@ -59,7 +59,9 @@ CLASS_WORDS = ["office building", "corporate campus", "hotel", "motel", "mall", 
                "trampoline park", "arcade", "gym", "YMCA", "recreation center", "amusement park", "ski area", "summer camp", "resort",
                "mansion", "castle", "farm", "diner", "restaurant", "bank branch", "post office", "police station", "firehouse", "town hall",
                "courthouse", "armory", "prison", "library", "lodge", "Elks lodge", "VFW post", "Masonic temple", "club", "tunnel", "bunker", "cave",
-               "nike missile site", "landfill", "quarry", "mine", "bridge", "marina", "airport", "racetrack"]
+               "nike missile site", "landfill", "quarry", "mine", "bridge", "marina", "airport", "racetrack", "ship", "shipwreck", "barge",
+               "ferry", "tugboat", "railcar", "caboose", "locomotive", "trolley", "junkyard", "salvage yard", "plane wreck", "airfield", "pier",
+               "lighthouse", "canal", "dam", "water tower", "silo", "grain elevator", "ski lift", "boat graveyard"]
 CLASS_TERMS = [f"{w} {c}" for c in CLASS_WORDS for w in ("abandoned", "closed")]
 _here = os.path.dirname(os.path.abspath(__file__))
 for _f in (os.path.join(_here, "news_sites.txt"),):

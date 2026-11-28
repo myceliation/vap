@@ -14,6 +14,7 @@ d = json.load(open("site/data/sites.json")); meta = d["meta"]; S = d["sites"]
 for c in NEW_COND:
     if c not in meta["cond"]: meta["cond"].append(c)
 if "cave" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["cave", "Caves and rock shelters"])
+if "wreck" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["wreck", "Ship hulks, wrecks, railcars and junkyards"])
 for c in meta["cats"]:
     if c[0] == "amuse": c[1] = "Amusement parks, rinks, play centers, gyms and venues"
     if c[0] == "mansion": c[1] = "Mansions, estates and castles"
@@ -120,6 +121,12 @@ if os.path.exists("raw/facilities.json"):
         else: cat, lab = "hospital", "Closed " + (t.get("Type") or "hospital") + (f" ({t.get('Medicare certification ended', '')[:4]})" if t.get("Medicare certification ended") else "")
         note_or_add({"i": r["id"], "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI[cat], "s": SI["disused"], "cd": CD["Condition not verified"], "lp": 0,
                      "l": lab, "n": r.get("name") or "", "x": {**{k: v for k, v in t.items() if v}, "Note": "The building may since have been reused or demolished."}, "src": r["link"]}, "facilities: " + r["kind"])
+
+# Ships, wrecks, railcars, junkyards, drive-ins, airfields, piers, lighthouses, canals, dams, ski lifts, towers (fetch_wrecks.py)
+if os.path.exists("raw/wrecks.json"):
+    import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wreck_rules
+    for r in json.load(open("raw/wrecks.json")):
+        note_or_add(wreck_rules.record(r, CI, SI, CD), "wrecks: " + r["kind"])
 
 # WARN notices: only where a notice usually means the whole site closes
 WHOLE = re.compile(r"hotel|motel|inn|resort|restaurant|diner|store|supermarket|grocery|department|mall|retail|shop|hospital|nursing|rehab|care|school|college|theat|cinema|bank|club|casino|plant|factory|warehouse|distribution", re.I)

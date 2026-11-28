@@ -375,6 +375,11 @@ if os.path.exists("raw/facilities.json"):
         else: cat, lab = "hospital", "Closed " + (t.get("Type") or "hospital") + (f" ({t.get('Medicare certification ended', '')[:4]})" if t.get("Medicare certification ended") else "")
         put({"i": r["id"], "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI[cat], "s": SI["disused"], "cd": CDN["Condition not verified"], "l": lab, "n": r.get("name") or "",
              "x": {**{k: v for k, v in t.items() if v}, "Note": "The building may since have been reused or demolished."}, "src": r["link"]}, "facilities: " + r["kind"], n4)
+if os.path.exists("raw/wrecks.json") and "wreck" in CI:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import wreck_rules
+    for r in json.load(open("raw/wrecks.json")):
+        rec = wreck_rules.record(r, CI, SI, CDN); rec.pop("lp", None)
+        put(rec, "wrecks: " + r["kind"], n4)
 print("status:", dict(n4))
 
 # ---------------- write each region ----------------
