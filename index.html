@@ -2,12 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Decay Atlas</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="text/markdown" href="llms.txt" title="Notes for software agents (structure, data format, build)">
+<!-- Software agents: see llms.txt here and AGENTS.md in github.com/myceliation/vap for the structure, data format and build steps. -->
 <meta name="theme-color" content="#17191c">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Decay Atlas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -23,13 +29,14 @@ LAYOUT: register column on the left, map filling the rest; on phones, map on top
 :root{color-scheme:light dark;
 --bg:light-dark(#fbfaf7,#121416);--ink:light-dark(#17191c,#ecebe7);--mute:light-dark(#5d5f63,#a3a6ab);--rule:light-dark(#dcd9d1,#2c2f33);--card:light-dark(#ffffff,#1a1d20);--chip:light-dark(#f1efe9,#22262a);
 --water:light-dark(#c4d4d1,#0d1a1d);--land:light-dark(#f3f1ea,#1c1e21);--park:light-dark(#dbe4cf,#1d2a21);--river:light-dark(#a4bfba,#26424a);--road:light-dark(#e2cbbd,#4a3c34);--trunk:light-dark(#ebdfd4,#33302c);--county:light-dark(#b8b3a8,#3d4044);--state:light-dark(#76716a,#8a867f);--mask:light-dark(rgba(243,241,234,.62),rgba(18,20,22,.6));--rail:light-dark(#8a4b2a,#d39a72);--trace:light-dark(#77736b,#9b978f);
---c0:light-dark(#d9480f,#ff8a4c);--c1:light-dark(#b0123a,#ff6b8a);--c2:light-dark(#9a6a00,#f2c14e);--c3:light-dark(#1d4ed8,#8fb3ff);--c4:light-dark(#4b5563,#c9ccd1);--c5:light-dark(#0f766e,#4fd1c5);--c6:light-dark(#2f7d32,#8fd98f);--c7:light-dark(#7e22ce,#d0a6ff);--c8:light-dark(#111111,#ffffff);--c9:light-dark(#0e7490,#67e8f9);--c10:light-dark(#a21caf,#f0abfc);--c11:light-dark(#4d7c0f,#bef264);--c12:light-dark(#be185d,#f9a8d4);--c13:light-dark(#8a5a44,#d8b49c);--c14:light-dark(#7a4e2d,#e0b48a);--c15:light-dark(#3f6212,#bef264);--c16:light-dark(#9f1239,#fda4af);--c17:light-dark(#1e3a8a,#93c5fd);--c18:light-dark(#854d0e,#fde047);--c19:light-dark(#155e75,#a5f3fc);--c20:light-dark(#6b21a8,#e9d5ff);--c21:light-dark(#b45309,#fdba74);--c22:light-dark(#374151,#e5e7eb);--c23:light-dark(#065f46,#6ee7b7);--c24:light-dark(#86198f,#f5d0fe);--c25:light-dark(#991b1b,#fca5a5);--c26:light-dark(#0c4a6e,#7dd3fc);--c27:light-dark(#4d4d00,#e6e600);--c28:light-dark(#5b21b6,#c4b5fd);--c29:light-dark(#14532d,#86efac);--c30:light-dark(#15803d,#4ade80);--c31:light-dark(#0369a1,#38bdf8);--c32:light-dark(#c2410c,#fdba74);--c33:light-dark(#db2777,#f472b6);--c34:light-dark(#0f766e,#5eead4);--c35:light-dark(#6b4f2a,#d6b38a);--c36:light-dark(#3d5a80,#9db4d0);
+--c0:light-dark(#d9480f,#ff8a4c);--c1:light-dark(#b0123a,#ff6b8a);--c2:light-dark(#9a6a00,#f2c14e);--c3:light-dark(#1d4ed8,#8fb3ff);--c4:light-dark(#4b5563,#c9ccd1);--c5:light-dark(#0f766e,#4fd1c5);--c6:light-dark(#2f7d32,#8fd98f);--c7:light-dark(#7e22ce,#d0a6ff);--c8:light-dark(#111111,#ffffff);--c9:light-dark(#0e7490,#67e8f9);--c10:light-dark(#a21caf,#f0abfc);--c11:light-dark(#4d7c0f,#bef264);--c12:light-dark(#be185d,#f9a8d4);--c13:light-dark(#8a5a44,#d8b49c);--c14:light-dark(#7a4e2d,#e0b48a);--c15:light-dark(#3f6212,#bef264);--c16:light-dark(#9f1239,#fda4af);--c17:light-dark(#1e3a8a,#93c5fd);--c18:light-dark(#854d0e,#fde047);--c19:light-dark(#155e75,#a5f3fc);--c20:light-dark(#6b21a8,#e9d5ff);--c21:light-dark(#b45309,#fdba74);--c22:light-dark(#374151,#e5e7eb);--c23:light-dark(#065f46,#6ee7b7);--c24:light-dark(#86198f,#f5d0fe);--c25:light-dark(#991b1b,#fca5a5);--c26:light-dark(#0c4a6e,#7dd3fc);--c27:light-dark(#4d4d00,#e6e600);--c28:light-dark(#5b21b6,#c4b5fd);--c29:light-dark(#14532d,#86efac);--c30:light-dark(#15803d,#4ade80);--c31:light-dark(#0369a1,#38bdf8);--c32:light-dark(#c2410c,#fdba74);--c33:light-dark(#db2777,#f472b6);--c34:light-dark(#0f766e,#5eead4);--c35:light-dark(#6b4f2a,#d6b38a);--c36:light-dark(#3d5a80,#9db4d0);--c37:light-dark(#8c5e3c,#d9a77c);--c38:light-dark(#a3166f,#f28ac9);
 --t0:light-dark(#17703a,#5fd68a);--t1:light-dark(#6f9e3b,#b5d96b);--t2:light-dark(#c08a1a,#f0c25a);--t3:light-dark(#8d8b86,#7c7f84);--t4:light-dark(#c4262e,#ff5a5f);--t5:light-dark(#b9b6ae,#55585d)}
+:root{--g0:light-dark(#8d8b86,#7c7f84);--g1:light-dark(#b0123a,#ff6b8a);--g2:light-dark(#d9480f,#ff8a4c);--g3:light-dark(#9a6a00,#f2c14e);--g4:light-dark(#17703a,#5fd68a);--g5:light-dark(#1d4ed8,#8fb3ff);--g6:light-dark(#6d28d9,#c4a5ff);--g7:light-dark(#0f766e,#4fd1c5);--g8:light-dark(#be185d,#f9a8d4);--g9:light-dark(#4b5563,#c9ccd1);--q0:light-dark(#9ecae1,#2b5876);--q1:light-dark(#4292c6,#4f8fc0);--q2:light-dark(#d9480f,#ff8a4c);--q3:light-dark(#7f0019,#ff5a5f);--q4:light-dark(#b9b6ae,#55585d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow:hidden}
-.app{display:grid;grid-template-columns:minmax(320px,400px) 1fr;height:100vh;height:100dvh}
+.app{display:grid;grid-template-columns:minmax(320px,400px) 1fr;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .side{display:flex;flex-direction:column;border-right:1px solid var(--rule);overflow:hidden;background:var(--bg)}
 .head{padding:22px 22px 14px}
 h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
@@ -67,7 +74,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .status[hidden]{display:none}
 .zoomc{position:absolute;right:12px;top:12px;z-index:600;display:flex;flex-direction:column;gap:6px}
 .zoomc button{width:44px;height:44px;font:inherit;font-size:22px;border-radius:8px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
-.card{position:absolute;right:12px;bottom:12px;z-index:700;width:min(380px,calc(100% - 24px));max-height:calc(100% - 80px);overflow:auto;background:var(--card);border:1px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:18px 18px 14px}
+.card{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1100;width:min(380px,calc(100% - 24px));max-height:calc(100% - 80px);overflow:auto;background:var(--card);border:1px solid var(--rule);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:18px 18px 14px}
 .card[hidden]{display:none}
 .card h3{font-size:22px;line-height:1.15;margin:4px 0 4px;text-wrap:balance}
 .card .kind{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
@@ -97,6 +104,36 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .leaflet-control-scale-line{background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--ink);border-color:var(--ink)}
 .noentry{display:inline-block;margin:4px 0 6px;padding:2px 8px;border:2px solid var(--t4);color:var(--t4);font-weight:700;font-size:13px;letter-spacing:.04em}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:10px}.seg button{font:inherit;font-size:14px;padding:8px 12px;min-height:40px;border:0;background:transparent;color:var(--mute);cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cby{float:right;font:inherit;font-size:12px;font-weight:600;padding:3px 8px;border:1px solid var(--rule);border-radius:999px;background:transparent;color:var(--mute);cursor:pointer}.cby[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.all{font-size:13px;font-weight:600;border-style:dashed}
+.tagrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tagrow b{width:100%;font-size:12px;color:var(--mute);margin-top:4px}.tg{font:inherit;font-size:13px;padding:4px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--chip);color:var(--ink);cursor:pointer;min-height:32px}.tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.others{margin-top:10px;font-size:14px;border-left:3px solid var(--rule);padding-left:10px}.tagline{font-size:13px;color:var(--mute)}
+.mynote{margin-top:12px;border-top:1px solid var(--rule);padding-top:10px}.mynote summary{cursor:pointer;font-weight:700;font-size:14px}.mynote select,.mynote textarea,#nPaste{width:100%;font:inherit;font-size:15px;margin:8px 0 0;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink)}.mynote .row{margin-top:8px}.mynote .btn{font-size:14px;padding:8px 12px;min-height:40px;text-decoration:none}
+#listHold{margin:0 0 6px;padding:6px 10px;background:var(--chip);font-size:13px;border-radius:6px}#listHold button{font:inherit;font-weight:700;border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;padding:0 4px}
+.skinrow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:14px;margin-top:8px}.skinrow input[type=color]{width:44px;height:32px;border:1px solid var(--rule);border-radius:6px;background:none;padding:2px}
+/* Map traditions. Colours are set in SKINS (script); these rules carry the type and the furniture of each tradition. */
+:root[data-skin=unigrid] body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+:root[data-skin=unigrid] .head{background:#000;color:#fff;padding-top:18px;margin:0}
+:root[data-skin=unigrid] .head h1{font-weight:700;letter-spacing:-.02em}:root[data-skin=unigrid] .head .lede,:root[data-skin=unigrid] .big div{color:#cfcfcf}:root[data-skin=unigrid] .big b{color:#fff}
+:root[data-skin=unigrid] .head::after{content:"Northeast · Abandoned and Closed Places";display:block;margin:12px -22px -14px;padding:6px 22px;background:#b5321e;color:#fff;font-size:13px;font-weight:700}
+:root[data-skin=unigrid] .chip,:root[data-skin=unigrid] .btn,:root[data-skin=unigrid] .card,:root[data-skin=unigrid] .links a,:root[data-skin=unigrid] .links button{border-radius:0}
+:root[data-skin=usgs] body{font-family:Univers,"Helvetica Neue",Arial,sans-serif}
+:root[data-skin=usgs] .head h1{text-transform:uppercase;font-size:26px;letter-spacing:.06em}
+:root[data-skin=usgs] .head h1::after{content:"QUADRANGLE · DECAY SERIES";display:block;font-size:12px;letter-spacing:.14em;font-weight:600;color:var(--mute);margin-top:4px}
+:root[data-skin=usgs] .head{border-bottom:3px double var(--ink)}
+:root[data-skin=usgs] .chip,:root[data-skin=usgs] .btn,:root[data-skin=usgs] .card{border-radius:2px}
+:root[data-skin=sanborn] body{font-family:Georgia,"Times New Roman",serif}
+:root[data-skin=sanborn] .head h1{font-variant:small-caps;letter-spacing:.04em}
+:root[data-skin=sanborn] .chip,:root[data-skin=sanborn] .btn,:root[data-skin=sanborn] .card{border-radius:3px}
+:root[data-skin=swiss] body{font-family:Frutiger,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+:root[data-skin=os] .head h1{font-weight:800;color:#e05a1b}
+:root[data-skin=lamp] .card,:root[data-skin=lamp] .chip{box-shadow:0 0 18px rgba(255,170,60,.12)}
+:root[data-skin=lamp] .leaflet-tile-pane{filter:brightness(.75) sepia(.35)}
+:root[data-skin=astro] body{font-family:ui-monospace,Consolas,monospace}
+:root[data-skin=astro] .leaflet-reliefp-pane,:root[data-skin=astro] .leaflet-contourp-pane,:root[data-skin=astro] .leaflet-tile-pane{filter:grayscale(1) brightness(.45) sepia(1) hue-rotate(-50deg) saturate(5)}
+:root[data-skin=astro] img,:root[data-skin=astro] svg{filter:grayscale(1) sepia(1) hue-rotate(-50deg) saturate(4) brightness(.6)}
+:root[data-skin=astro] a{color:#ff6b5a}
+:root[data-skin=oled] .card,:root[data-skin=oled] .chip{background:#000}
 .foot{font-size:13px;color:var(--mute);border-top:1px solid var(--rule);padding-top:14px}
 .foot a{color:inherit}
 @media(max-width:760px){
@@ -105,8 +142,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
  .side{display:contents}
  .head{order:1;padding:16px 16px 10px}h1{font-size:30px}
  .map{order:2;height:62vh;min-height:360px}
- .scrollp{order:3;overflow:visible;padding:0 16px 24px}
- .card{left:8px;right:8px;bottom:8px;width:auto;max-height:70%}
+ .scrollp{order:3;overflow:visible;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+ .card{left:8px;right:8px;bottom:8px;width:auto;max-height:56%}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em}details.more summary small{color:var(--mut,#777)}
@@ -129,17 +166,16 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
     <input id="q" type="search" placeholder="e.g. hospital, Asbury, furnace" autocomplete="off">
     <div class="row" style="margin-top:10px"><button class="btn" id="rand" type="button">Random place</button><button class="btn ghost" id="fit" type="button">Whole map</button><button class="btn ghost" id="offJump" type="button">Download / offline</button></div>
    </div>
-   <div class="sec"><h2>Refuge rating</h2>
-    <div class="seg" role="group" aria-label="Color places by"><button type="button" id="mCat" aria-pressed="true">Color by type</button><button type="button" id="mTier" aria-pressed="false">Color by rating</button></div>
+   <div class="sec"><h2>Refuge rating <button type="button" class="cby" data-cby="tier">Colour dots by this</button></h2>
     <div class="chips" id="tiers"></div>
     <p class="note">A theoretical score based only on mapped surroundings: fresh water nearby, woods and distance from dense settlement, a town 3 to 12 km away for supplies, and standing shelter. Contaminated, mined or military ground is rated Hazardous whatever else it offers. Protected-area boundaries such as the Pinelands and Catskill Park include private land.</p></div>
-   <div class="sec"><h2>What it was</h2><div class="chips" id="cats"></div>
+   <div class="sec"><h2>What it was <button type="button" class="cby" data-cby="cat">Colour dots by this</button></h2><p class="note" style="margin:0 0 8px">Tap a chip to show only that kind; tap more to add them. “All” brings every kind back.</p><div class="chips" id="cats"></div>
    <details class="more" id="hidBox"><summary>Contamination and waste records <small>(off by default)</small></summary><p class="note">Superfund sites, brownfields, contaminated-site lists and landfills. There are many of them, so they are hidden unless you turn them on here.</p><div class="chips" id="hidCats"></div></details></div>
-   <div class="sec"><h2>Town trend</h2><div class="chips" id="tts"></div><p class="note">Shrinking town: the town or township lost 10% or more of its people from 2000 to 2020, or 5% or more and is still losing people (Census counts and estimates). US only.</p></div>
-   <div class="sec"><h2>Size</h2><div class="chips" id="szs"></div><p class="note">From the largest building at the spot (Overture footprints) or the site acreage. Small: under 1,000 m² and 2 acres. Medium: to 5,000 m² or 10 acres. Large: to 20,000 m² or 100 acres. Huge: bigger.</p></div>
-   <div class="sec"><h2>Location precision</h2><div class="chips" id="lps"></div><p class="note">Turn off the approximate groups to see only places pinned to their real spot.</p></div>
-   <div class="sec"><h2>Condition (researched sites)</h2><div class="chips" id="conds"></div><p class="note">Checked against news and public records for the hand-researched sites; everything from OpenStreetMap stays "as mapped".</p></div>
-   <div class="sec"><h2>How it is recorded</h2><div class="chips" id="states"></div>
+   <div class="sec"><h2>Town trend <button type="button" class="cby" data-cby="tt">Colour dots by this</button></h2><div class="chips" id="tts"></div><p class="note">Shrinking town: the town or township lost 10% or more of its people from 2000 to 2020, or 5% or more and is still losing people (Census counts and estimates). US only.</p></div>
+   <div class="sec"><h2>Size <button type="button" class="cby" data-cby="sz">Colour dots by this</button></h2><div class="chips" id="szs"></div><p class="note">From the largest building at the spot (Overture footprints) or the site acreage. Small: under 1,000 m² and 2 acres. Medium: to 5,000 m² or 10 acres. Large: to 20,000 m² or 100 acres. Huge: bigger.</p></div>
+   <div class="sec"><h2>Location precision <button type="button" class="cby" data-cby="lp">Colour dots by this</button></h2><div class="chips" id="lps"></div><p class="note">Turn off the approximate groups to see only places pinned to their real spot.</p></div>
+   <div class="sec"><h2>Condition <button type="button" class="cby" data-cby="cd">Colour dots by this</button></h2><div class="chips" id="conds"></div><p class="note">Checked against news and public records for the hand-researched sites; everything from OpenStreetMap stays "as mapped".</p></div>
+   <div class="sec"><h2>How it is recorded <button type="button" class="cby" data-cby="st">Colour dots by this</button></h2><div class="chips" id="states"></div>
     <p class="note">Disused means closed but standing; abandoned means left to decay; researched or documented means a Wikipedia, news or land-trust record.</p></div>
    <div class="sec"><h2>Area</h2><select id="area" aria-label="State, province or region"><option value="">Whole map</option></select>
     <select id="county" aria-label="County" style="margin-top:6px"><option value="">All counties</option></select></div>
@@ -148,21 +184,58 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
     <label class="tog"><input type="checkbox" id="lRail" checked><span class="swatch" style="border-color:var(--rail);border-top-style:dashed"></span>Abandoned and disused rail</label>
     <label class="tog"><input type="checkbox" id="lRoad"><span class="swatch" style="border-color:var(--trace);border-top-style:dotted"></span>Abandoned roads and traced lines</label>
     <label class="tog"><input type="checkbox" id="lMask" checked><span class="swatch" style="border-color:var(--county)"></span>Fade land outside the region</label>
+    <label class="tog" style="margin-top:8px">Relief <select id="relief" style="width:auto;min-height:36px;padding:4px 8px"><option value="">None</option><option value="shade">Shaded relief</option><option value="contour">Contour lines (US)</option><option value="both">Shaded relief and contours</option></select></label>
+    <label class="tog"><input type="range" id="reliefOp" min="0.15" max="1" step="0.05" style="flex:1"> Relief strength</label>
+    <p class="note" style="margin:2px 0 6px">Relief comes from the USGS (United States) and Natural Resources Canada and needs a connection. Each map style picks a fitting relief; change it here.</p>
     <div id="tileBox" hidden>
      <label class="tog"><input type="radio" name="tile" value="" checked>Drawn map</label>
      <label class="tog"><input type="radio" name="tile" value="sat">Satellite imagery</label>
      <label class="tog"><input type="radio" name="tile" value="osm">OpenStreetMap streets</label>
+     <label class="tog"><input type="radio" name="tile" value="topo">USGS topographic map (US)</label>
     </div>
     <p class="note" id="tileNote">The satellite and street layers work only on the published site. Each place also links to satellite imagery, Street View and Mapillary.</p>
    </div>
-   <div class="sec"><h2 id="listH">In this view</h2><ul class="list" id="list"></ul><p class="note" id="listMore"></p></div>
+   <div class="sec"><h2 id="listH">In this view</h2><p id="listHold" hidden>List kept while you look at places. <button type="button" id="listFree">Update it to the map view</button></p><ul class="list" id="list"></ul><p class="note" id="listMore"></p></div>
+   <div class="sec" id="routeSec"><h2>Along a route</h2>
+    <p class="note" style="margin:0 0 8px">List the places near a trip, with the filters above. Tap points on the map, paste a Google Maps directions link, or open a GPX, KML or GeoJSON file.</p>
+    <div class="row"><button class="btn ghost" id="rDraw" type="button">Tap points on the map</button><button class="btn ghost" id="rFileB" type="button">Open a file</button><button class="btn ghost" id="rClear" type="button" hidden>Clear route</button></div>
+    <input id="rLink" type="search" placeholder="Paste a Google Maps directions link" style="margin-top:8px" autocomplete="off">
+    <label class="tog" style="margin-top:6px">Within <select id="rDist" style="width:auto;min-height:36px;padding:4px 8px"><option value="0.4">¼ mile</option><option value="0.8" selected>½ mile</option><option value="1.6">1 mile</option><option value="3.2">2 miles</option><option value="8">5 miles</option></select> of the route</label>
+    <p class="note" id="rNote"></p><ul class="list" id="rList"></ul>
+   </div>
+   <div class="sec" id="notesSec"><h2>Your notes</h2>
+    <p class="note" id="notesNote">Open a place and use “Add a note” to mark what you found. Notes stay on this device, and new copies of the app or download do not remove them.</p>
+    <label class="tog"><input type="checkbox" id="hideMine"> Hide places I marked as in use or demolished</label>
+    <ul class="list" id="notesList"></ul>
+    <div class="row" style="margin-top:8px"><select id="nFmt" aria-label="Export format" style="width:auto;min-height:40px;padding:6px 8px"><option value="json">Notes file (.json)</option><option value="gpx">GPX (OsmAnd, Organic Maps, GPS units)</option><option value="kml">KML (Google Earth, Google My Maps)</option><option value="html">Bookmarks (.html, any browser)</option></select><button class="btn ghost" id="nExport" type="button">Export my notes</button><button class="btn ghost" id="nImport" type="button">Import notes</button><a class="btn ghost" id="nSend" hidden target="_blank" rel="noopener" style="text-decoration:none">Send unsent notes</a></div>
+    <h3 style="font-size:14px;margin:14px 0 4px">Lists from other people</h3>
+    <p class="note" style="margin:0 0 6px">Paste the web address of someone’s exported notes (a .json, .gpx or .kml file on any site, such as a GitHub Gist “raw” link). Their notes show on each place’s card, and the list is checked for changes once a day. To share yours, export it and put the file online.</p>
+    <div class="row"><input id="subUrl" type="url" placeholder="https://…/notes.json" style="flex:1;min-width:12rem"><button class="btn ghost" id="subAdd" type="button">Add list</button></div>
+    <ul class="list" id="subList"></ul>
+    <div id="nIO" hidden><textarea id="nPaste" rows="5" placeholder="Paste exported notes here, or choose the file below."></textarea><div class="row" style="margin-top:6px"><button class="btn" id="nDoImport" type="button">Add these notes</button><button class="btn ghost" id="nFile" type="button">Choose a file</button><button class="btn ghost" id="nCopy" type="button" hidden>Copy</button></div><p class="note" id="nIOnote"></p></div>
+   </div>
+   <div class="sec" id="lookSec"><h2>Look</h2>
+    <select id="skin" aria-label="Colour scheme"><optgroup label="Everyday"><option value="">Paper (follows the device’s light or dark setting)</option><option value="day">Paper, always light</option><option value="night">Night</option><option value="oled">Dark, true black (saves battery on OLED screens)</option></optgroup>
+     <optgroup label="Found" id="skinFound" hidden></optgroup>
+     <optgroup label="Low light"><option value="lamp">Lamplight (backlit wall-map glow)</option><option value="astro">Astronomy red (keeps night vision)</option></optgroup>
+     <optgroup label="Map traditions"><option value="unigrid">Park brochure (after the NPS Unigrid)</option><option value="usgs">Topographic quadrangle (after USGS topo maps)</option><option value="sanborn">Fire insurance atlas (after Sanborn maps)</option><option value="swiss">Swiss relief (after swisstopo)</option><option value="os">Explorer (after Ordnance Survey)</option><option value="blueprint">Blueprint</option></optgroup>
+     <optgroup label="Calm"><option value="fog">Fog (low contrast)</option><option value="moss">Moss (green)</option><option value="dusk">Dusk (dark blue)</option><option value="rust">Rust</option></optgroup>
+     <optgroup label="Access"><option value="contrast">High contrast</option><option value="custom">Custom…</option></optgroup></select>
+    <label class="tog" style="margin-top:6px"><input type="checkbox" id="cbSafe"> Colour-blind safe colours for ratings and other groups (Okabe–Ito)</label>
+    <label class="tog"><input type="checkbox" id="lowPow"> Low-power drawing for TVs and older devices (reloads the page)</label>
+    <div id="skinCustom" hidden><div class="skinrow" id="skinRows"></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="skinReset" type="button">Start from the current scheme</button></div></div>
+    <label class="tog" style="margin-top:6px"><input type="range" id="dotScale" min="0.6" max="2" step="0.1" style="flex:1"> Dot size</label>
+   </div>
    <div class="sec" id="offSec"><h2>Use without internet</h2>
     <p class="note" id="offNote">Save every place, every detail card and the base map to this device. Afterward the map opens and searches with no connection, and the location button still works from GPS. Street and satellite layers need a connection.</p>
-    <div class="row" style="margin-top:8px"><button class="btn" id="offSave" type="button">Save for offline use</button><button class="btn ghost" id="offDel" type="button" hidden>Remove offline copy</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="offSave" type="button">Save for offline use</button><button class="btn ghost" id="offDel" type="button" hidden>Remove offline copy</button><button class="btn ghost" id="offInst" type="button" hidden>Add to home screen</button></div>
     <progress id="offProg" max="1" value="0" hidden style="width:100%;margin-top:8px"></progress>
-    <p class="note" id="offDl">To keep it as an app: in Chrome or Edge choose <em>Install</em> or <em>Add to Home Screen</em>; on an iPhone choose Share, then <em>Add to Home Screen</em>. Full offline copies, rebuilt with each update: <a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-android.apk">Android app (APK)</a> and <a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-windows.zip">Windows (zip)</a>.</p>
+    <div id="offHome"><p class="note"><strong>Add it to your home screen</strong> so it opens like an app, full screen:</p>
+     <ul class="note" style="margin:4px 0 0;padding-left:1.2em"><li>iPhone or iPad: open this page in Safari, tap Share (the square with an arrow), then <em>Add to Home Screen</em>.</li><li>Android: in Chrome, open the ⋮ menu and choose <em>Add to home screen</em> or <em>Install app</em>.</li><li>Computer: in Chrome or Edge, use the install icon at the right of the address bar.</li></ul>
+     <p class="note">Then open it from the new icon and press <em>Save for offline use</em>.</p></div>
+    <p class="note" id="offDl"><a href="spores.html"><strong>Spores: downloads</strong></a>. Full offline copies for Android, Windows, Mac and Linux, with checksums, signatures and the source code.</p>
    </div>
-   <div class="foot"><a href="guide.html" target="_blank" rel="noopener"><strong>How to check a place before you go</strong></a>. Data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), pulled 26 November 2026 through Overpass; documented sites from Wikipedia categories. Hand-researched sites cite their source in each card. Former camps found only through deactivated EPA water systems are placed at their ZIP code, not the exact site. Refuge ratings are analysis only, never permission to enter. Pins from shared explorer lists are included as unverified finds. Reddit, Discord and urbex databases are not included. Tags reflect the last mapper's survey, not today's condition. Some sites are private property or unsafe. This map is a record, not an invitation. An <a href="archive/">earlier version of this site</a> (the NJ VAP Archive, November 2026) is kept for reference.</div>
+   <div class="foot"><a href="guide.html" target="_blank" rel="noopener"><strong>How to check a place before you go</strong></a>. <a href="lifecycle.html"><strong>Life cycle of a property</strong></a>: how buildings go from use to ruin and back to ground. <a href="spores.html">Downloads</a>. Data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), pulled 26 November 2026 through Overpass; documented sites from Wikipedia categories. Hand-researched sites cite their source in each card. Former camps found only through deactivated EPA water systems are placed at their ZIP code, not the exact site. Refuge ratings are analysis only, never permission to enter. Pins from shared explorer lists are included as unverified finds. Reddit, Discord and urbex databases are not included. Tags reflect the last mapper's survey, not today's condition. Some sites are private property or unsafe. This map is a record, not an invitation. An <a href="archive/">earlier version of this site</a> (the NJ VAP Archive, November 2026) is kept for reference.</div>
   </div>
  </aside>
  <main class="map">
@@ -182,22 +255,47 @@ const STATE_L={abandoned:'Abandoned',disused:'Disused or closed',ruins:'Ruins',v
 const STN={'New Jersey':'NJ'};
 let META,REGIONS=[],LBL=[],CELLS=[],SITES=[],LINES=null,BASE=null,markers=[],sel=null,selRing=null;
 const store={get(k,d){try{const v=localStorage.getItem('decay.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('decay.'+k,JSON.stringify(v))}catch(e){}}};
+let NOTES=store.get('notes',{})||{};
 const STNAME={NJ:'New Jersey',NY:'New York',PA:'Pennsylvania',DE:'Delaware',MD:'Maryland',DC:'District of Columbia',CT:'Connecticut',RI:'Rhode Island',MA:'Massachusetts',VT:'Vermont',NH:'New Hampshire',ME:'Maine',QC:'Quebec',NB:'New Brunswick',NS:'Nova Scotia',PE:'Prince Edward Island',NL:'Newfoundland and Labrador'};
 const AREAS={'r:mid':['Mid-Atlantic',['NJ','NY','PA','DE','MD','DC']],'r:ne':['New England',['CT','RI','MA','VT','NH','ME']],'r:ca':['Eastern Canada',['QC','NB','NS','PE','NL']]};
 const inArea=st=>F.area===''||(F.area.startsWith('r:')?AREAS[F.area][1].includes(st):F.area===st);
-const F={area:store.get('area',''),lp:null,cond:null,tiers:null,mode:store.get('mode','cat'),cats:null,states:null,county:store.get('county',''),q:''};
+const F={area:store.get('area',''),lp:null,cond:null,tiers:null,mode:store.get('mode','cat'),hideMine:store.get('hideMine',false),cats:null,states:null,county:store.get('county',''),q:''};
 
+const TV=/SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|AFT[A-Z]|CrKey|Android TV|GoogleTV|Roku|PlayStation|Xbox/i.test(navigator.userAgent);
+const LOWP=store.get('lowp',TV);if(LOWP){L.Browser.retina=false;try{Object.defineProperty(window,'devicePixelRatio',{get:()=>1})}catch(e){}}
 const map=L.map('map',{zoomControl:false,preferCanvas:true,attributionControl:false,minZoom:5,maxZoom:19,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:110,wheelDebounceTime:30,inertia:true,inertiaDeceleration:2200,inertiaMaxSpeed:1800,easeLinearity:.18,bounceAtZoomLimits:true});
-{const v=store.get('view',null);if(v)map.setView(v,store.get('zoom',8));else map.fitBounds([[38.0,-76.44],[42.17,-73.18]])}
+{const h=location.hash.match(/^#(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?))?/),v=store.get('view',null);   // links like #40.86,-74.41,16
+ if(h)map.setView([+h[1],+h[2]],+(h[3]||16));else if(v)map.setView(v,store.get('zoom',8));else map.fitBounds([[38.0,-76.44],[42.17,-73.18]])}
 const RP=map._rotatePane||undefined,NRP=map._norotatePane||undefined;map.createPane('basep',RP).style.zIndex=250;map.createPane('linep',RP).style.zIndex=380;{const dp=map.createPane('dotp',RP);dp.style.zIndex=385;dp.style.pointerEvents='none'}
 const baseR=L.canvas({padding:.3,pane:'basep'}),lineR=L.canvas({padding:.3,tolerance:6,pane:'linep'}),ptR=L.canvas({padding:.3,tolerance:4});{const lp=map.createPane('lblp',NRP);lp.style.zIndex=390;lp.style.pointerEvents='none'}
-const tiles={sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}),osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19})};
+const tiles={sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}),osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}),topo:L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16})};
 
+
+// ---- relief: public-domain hillshade (USGS, US) and Canadian hillshade (NRCan CanElevation), blended into the drawn
+// map like the shaded relief of park brochures and Swiss maps; USGS contour lines on top. White in a hillshade is
+// neutral under "multiply", so the two sources sit on one another without seams.
+{const rp=map.createPane('reliefp',RP);rp.style.zIndex=255;rp.style.pointerEvents='none';const cp=map.createPane('contourp',RP);cp.style.zIndex=262;cp.style.pointerEvents='none';
+ const EXP=L.TileLayer.extend({getTileUrl(c){const W=20037508.342789244,res=2*W/(256*Math.pow(2,c.z)),x0=-W+c.x*256*res,y1=W-c.y*256*res;
+  return this._url+'?bbox='+[x0,y1-256*res,x0+256*res,y1].map(v=>v.toFixed(2)).join(',')+'&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image'+(this.options.extra||'')}});
+ const R={us:L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}',{pane:'reliefp',maxZoom:19,maxNativeZoom:16}),
+  ca:new EXP('https://geoappext.nrcan.gc.ca/arcgis/rest/services/NRCAN/Digital_Relief_EN/MapServer/export',{pane:'reliefp',maxZoom:19,maxNativeZoom:15,extra:'&layers=show:1'}),
+  ct:new EXP('https://carto.nationalmap.gov/arcgis/rest/services/contours/MapServer/export',{pane:'contourp',maxZoom:19,minZoom:9,maxNativeZoom:17})};
+ // per map style: which relief, how strong, and how it is blended (multiply on light maps, overlay on dark ones)
+ const BY={'':['',.6],day:['',.6],night:['shade',.65],oled:['',.5],lamp:['shade',.75],astro:['shade',.7],unigrid:['shade',.85],usgs:['both',.6],sanborn:['',.5],swiss:['shade',.95],os:['shade',.5],blueprint:['shade',.6],fog:['shade',.45],moss:['shade',.65],dusk:['shade',.65],rust:['shade',.5],contrast:['',.6],spore:['shade',.55],myco:['shade',.7],sapro:['shade',.75]};
+ function blend(){const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  rp.style.mixBlendMode=dark?'overlay':'multiply';cp.style.mixBlendMode=dark?'screen':'multiply';cp.style.filter=dark?'invert(1)':''}
+ function setRelief(kind,op){$('#relief').value=kind;$('#reliefOp').value=op;rp.style.opacity=op;cp.style.opacity=Math.min(1,op+.25);blend();
+  for(const k of ['us','ca'])(kind==='shade'||kind==='both')?R[k].addTo(map):map.removeLayer(R[k]);
+  (kind==='contour'||kind==='both')?R.ct.addTo(map):map.removeLayer(R.ct);store.set('relief',[kind,op])}
+ window.reliefForSkin=id=>{const d=BY[id]||['shade',.45];setRelief(d[0],d[1])};
+ $('#relief').onchange=()=>setRelief($('#relief').value,+$('#reliefOp').value);$('#reliefOp').oninput=()=>setRelief($('#relief').value,+$('#reliefOp').value);
+ const sv=store.get('relief',null);if(sv)setRelief(sv[0],sv[1]);else window.reliefForSkin(store.get('skin',''));
+ new MutationObserver(blend).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}
 function col(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue('--'+n).trim();
- return {water:g('water'),land:g('land'),park:g('park'),river:g('river'),road:g('road'),trunk:g('trunk'),county:g('county'),state:g('state'),mask:g('mask'),rail:g('rail'),trace:g('trace'),bg:g('bg'),ink:g('ink'),c:Array.from({length:35},(_,i)=>i).map(i=>g('c'+i)),t:[0,1,2,3,4].map(i=>g('t'+i))}}
+ return {water:g('water'),land:g('land'),park:g('park'),river:g('river'),road:g('road'),trunk:g('trunk'),county:g('county'),state:g('state'),mask:g('mask'),rail:g('rail'),trace:g('trace'),bg:g('bg'),ink:g('ink'),c:Array.from({length:48},(_,i)=>i).map(i=>g('c'+i)),t:[0,1,2,3,4].map(i=>g('t'+i)),g:Array.from({length:10},(_,i)=>g('g'+i)),q:[0,1,2,3,4].map(i=>g('q'+i))}}
 // light-dark() resolves only on real properties; probe through an element
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-function C(){const raw=col(),out={c:[]};for(const[k,v]of Object.entries(raw)){if(k==='c'||k==='t'){out[k]=v.map(x=>res(x));}else out[k]=res(v)}return out}
+function C(){const raw=col(),out={c:[]};for(const[k,v]of Object.entries(raw)){if(Array.isArray(v)){out[k]=v.map(x=>res(x));}else out[k]=res(v)}return out}
 function res(v){probe.style.color='';probe.style.color=v;return getComputedStyle(probe).color||v}
 let P=C();
 
@@ -244,9 +342,15 @@ function drawLines(){
  roadL=L.layerGroup(LINES.roads.map(r=>L.polyline(r.g,{pane:'linep',renderer:lineR,color:P.trace,weight:1.6,dashArray:'2 4',opacity:.9}).on('click',e=>{L.DomEvent.stop(e);(dotHit(e.containerPoint)>=0?select(dotHit(e.containerPoint),false):lineCard(r,'road'))})))}
  if($('#lRail').checked)railL.addTo(map);if($('#lRoad').checked)roadL.addTo(map);
 }
-function rad(){const z=map.getZoom();return z<8.5?2.6:z<10?3.4:z<12?4.6:z<14?6:7.5}
+let DOTK=+store.get('dotk',1)||1;function rad(){const z=map.getZoom();return DOTK*(z<8.5?2.6:z<10?3.4:z<12?4.6:z<14?6:7.5)}
 
-function fillOf(s){return F.mode==='tier'?P.t[s.r]:P.c[s.c]}
+// Dot colour: by type, refuge rating, condition, size, town trend, location precision or how it was recorded
+const VAL={cat:s=>s.c,tier:s=>s.r,cd:s=>s.cd||0,sz:s=>s.sz??4,tt:s=>s.tt??2,lp:s=>s.lp||0,st:s=>s.s};
+const TTV=[0,4,3];
+function cvar(m,i){return m==='cat'?'--c'+i:m==='tier'?'--t'+i:m==='sz'?'--q'+i:m==='tt'?'--t'+TTV[i]:'--g'+(i%10)}
+function fillOf(s){const m=VAL[F.mode]?F.mode:'cat',i=VAL[m](s);return m==='cat'?P.c[i]:m==='tier'?P.t[i]:m==='sz'?P.q[i]:m==='tt'?P.t[TTV[i]]:P.g[i%10]}
+function cdot(m,i,always){return always||F.mode===m?`<span class="dot" style="color:var(${cvar(m,i)});background:var(${cvar(m,i)})"></span>`:''}
+function allBtn(arr,m){return arr&&arr.some(v=>!v)?`<button type="button" class="chip all" data-all="${m}">All</button>`:''}
 // All places are drawn by one canvas pass, batched by colour (about 60,000 points; separate Leaflet markers were too slow).
 let PX=null,dotVis=[];
 function makeMarkers(){PX=new Float64Array(SITES.length*2);SITES.forEach((s,i)=>{const p=map.project([s.a,s.o],0);PX[2*i]=p.x;PX[2*i+1]=p.y});if(dotR._map)drawDots()}
@@ -259,14 +363,15 @@ function drawDots(){const R=dotR,ctx=R._ctx,b=R._bounds;if(!ctx||!b||!PX)return;
   const c=fillOf(SITES[i]);let a=by.get(c);if(!a)by.set(c,a=[]);a.push(x,y);dotVis.push(i,x,y);if(SITES[i].s===5)docs.push(x,y)}
  const T=Math.PI*2,disc=(a,rr)=>{for(let j=0;j<a.length;j+=2){ctx.moveTo(a[j]+rr,a[j+1]);ctx.arc(a[j],a[j+1],rr,0,T)}};
  // halo and the dark ring of documented places go underneath; the coloured dots go on top
- if(out){ctx.beginPath();for(const a of by.values())disc(a,r+1);ctx.fillStyle=P.bg;ctx.fill()}
+ if(GLOW){ctx.globalAlpha=.22;for(const [c,a] of by){ctx.beginPath();disc(a,r+4);ctx.fillStyle=c;ctx.fill()}ctx.globalAlpha=1}
+ else if(out&&!LOWP){ctx.beginPath();for(const a of by.values())disc(a,r+1);ctx.fillStyle=P.bg;ctx.fill()}
  if(docs.length){ctx.beginPath();disc(docs,r+2);ctx.fillStyle=P.ink;ctx.fill()}
  ctx.globalAlpha=.95;for(const [c,a] of [...by].sort((x,y)=>y[1].length-x[1].length)){ctx.beginPath();disc(a,r);ctx.fillStyle=c;ctx.fill()}ctx.globalAlpha=1}
 function dotHit(cp){if(!dotVis.length)return -1;const lp=map.containerPointToLayerPoint(cp),t=rad()+5;let best=-1,bd=t*t;
  for(let j=0;j<dotVis.length;j+=3){const dx=dotVis[j+1]-lp.x,dy=dotVis[j+2]-lp.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=dotVis[j]}}return best}
 function restyle(){P=C();drawVap();drawDots();drawBase();drawLines();if(sel!=null)ring()}
 const HIDDEN=new Set(['contam','brownfield','landfill']);  // record layers kept off unless turned on
-function pass(s){if(MODE==='v')return false;if(!F.tiers[s.r]||!F.cond[s.cd||0]||!F.lp[s.lp||0]||(F.sz&&F.sz.length&&!F.sz[s.sz??4])||(F.tt&&F.tt.length&&!F.tt[s.tt??2]))return false;if(!F.cats[s.c]||!F.states[s.s])return false;if(F.county!==''&&s.k!==+F.county)return false;if(F.area!==''&&!inArea(META.counties[s.k].st))return false;
+function pass(s){if(MODE==='v')return false;if(F.hideMine&&NOTES[s.i]&&(NOTES[s.i].v==='inuse'||NOTES[s.i].v==='demolished'))return false;if(!F.tiers[s.r]||!F.cond[s.cd||0]||!F.lp[s.lp||0]||(F.sz&&F.sz.length&&!F.sz[s.sz??4])||(F.tt&&F.tt.length&&!F.tt[s.tt??2]))return false;if(!F.cats[s.c]||!F.states[s.s])return false;if(F.county!==''&&s.k!==+F.county)return false;if(F.area!==''&&!inArea(META.counties[s.k].st))return false;
  if(F.q){const h=(s._h||(s._h=[s.n,s.l,s.d,META.counties[s.k].n,META.counties[s.k].st].join(' ').toLowerCase()));for(const w of F.q.split(/\s+/))if(w&&!h.includes(w))return false}return true}
 let shown=[];
 function applyFilter(){if(F.q&&!ALLN){$('#listH').textContent='Loading names for search…';allNames().then(applyFilter).catch(()=>{$('#listH').textContent='Could not load names for search.'});return}
@@ -275,24 +380,25 @@ function applyFilter(){if(F.q&&!ALLN){$('#listH').textContent='Loading names for
  store.set('cats3',F.cats);store.set('tiers',F.tiers);store.set('cond',F.cond);store.set('lp',F.lp);store.set('sz',F.sz);store.set('tt',F.tt);store.set('mode',F.mode);store.set('states',F.states);store.set('county',F.county);store.set('area',F.area)}
 function chips(){const cc=META.cats.map(()=>0),sc=META.states.map(()=>0),tc=META.tiers.map(()=>0),dc=META.cond.map(()=>0),lc=META.lp.map(()=>0),zc=(META.size||[]).map(()=>0),ttc=(META.tt||[]).map(()=>0);
  for(const s of SITES){const okC=(F.county===''||s.k===+F.county)&&inArea(META.counties[s.k].st);if(!okC)continue;if(F.states[s.s]&&F.tiers[s.r])cc[s.c]++;if(F.cats[s.c]&&F.tiers[s.r])sc[s.s]++;if(F.cats[s.c]&&F.states[s.s])tc[s.r]++;if(F.cats[s.c]&&F.states[s.s]&&F.tiers[s.r])dc[s.cd||0]++;if(F.cats[s.c]&&F.states[s.s]&&F.tiers[s.r]&&F.cond[s.cd||0])lc[s.lp||0]++;if(zc.length&&F.cats[s.c]&&F.states[s.s]&&F.tiers[s.r])zc[s.sz??4]++;if(ttc.length&&F.cats[s.c]&&F.states[s.s]&&F.tiers[s.r])ttc[s.tt??2]++}
- $('#tts').innerHTML=(META.tt||[]).map((l,i)=>`<button type="button" class="chip" data-tt="${i}" aria-pressed="${!!F.tt[i]}">${esc(l)} <small>${fmt(ttc[i])}</small></button>`).join('');
- $('#szs').innerHTML=(META.size||[]).map((l,i)=>`<button type="button" class="chip" data-z="${i}" aria-pressed="${!!F.sz[i]}">${esc(l)} <small>${fmt(zc[i])}</small></button>`).join('');
- $('#lps').innerHTML=META.lp.map((l,i)=>`<button type="button" class="chip" data-p="${i}" aria-pressed="${!!F.lp[i]}">${esc(l)} <small>${fmt(lc[i])}</small></button>`).join('');
- $('#conds').innerHTML=META.cond.map((l,i)=>`<button type="button" class="chip" data-d="${i}" aria-pressed="${!!F.cond[i]}">${esc(l)} <small>${fmt(dc[i])}</small></button>`).join('');
- $('#tiers').innerHTML=META.tiers.map((l,i)=>`<button type="button" class="chip" data-t="${i}" aria-pressed="${!!F.tiers[i]}"><span class="dot" style="color:var(--t${i});background:var(--t${i})"></span>${esc(l)} <small>${fmt(tc[i])}</small></button>`).join('');
- $('#mCat').setAttribute('aria-pressed',F.mode==='cat');$('#mTier').setAttribute('aria-pressed',F.mode==='tier');
+ $('#tts').innerHTML=(META.tt||[]).map((l,i)=>`<button type="button" class="chip" data-tt="${i}" aria-pressed="${!!F.tt[i]}">${cdot('tt',i)}${esc(l)} <small>${fmt(ttc[i])}</small></button>`).join('')+allBtn(F.tt,'tt');
+ $('#szs').innerHTML=(META.size||[]).map((l,i)=>`<button type="button" class="chip" data-z="${i}" aria-pressed="${!!F.sz[i]}">${cdot('sz',i)}${esc(l)} <small>${fmt(zc[i])}</small></button>`).join('')+allBtn(F.sz,'z');
+ $('#lps').innerHTML=META.lp.map((l,i)=>`<button type="button" class="chip" data-p="${i}" aria-pressed="${!!F.lp[i]}">${cdot('lp',i)}${esc(l)} <small>${fmt(lc[i])}</small></button>`).join('')+allBtn(F.lp,'p');
+ $('#conds').innerHTML=META.cond.map((l,i)=>`<button type="button" class="chip" data-d="${i}" aria-pressed="${!!F.cond[i]}">${cdot('cd',i)}${esc(l)} <small>${fmt(dc[i])}</small></button>`).join('')+allBtn(F.cond,'d');
+ $('#tiers').innerHTML=META.tiers.map((l,i)=>`<button type="button" class="chip" data-t="${i}" aria-pressed="${!!F.tiers[i]}"><span class="dot" style="color:var(--t${i});background:var(--t${i})"></span>${esc(l)} <small>${fmt(tc[i])}</small></button>`).join('')+allBtn(F.tiers,'t');
+ document.querySelectorAll('[data-cby]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cby===F.mode)));
  const chipC=([k,l],i)=>`<button type="button" class="chip" data-c="${i}" aria-pressed="${!!F.cats[i]}"><span class="dot" style="color:var(--c${i});background:var(--c${i})"></span>${esc(l)} <small>${fmt(cc[i])}</small></button>`;
- $('#cats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?'':chipC(c,i)).join('');$('#hidCats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?chipC(c,i):'').join('');
- $('#states').innerHTML=META.states.map((k,i)=>`<button type="button" class="chip" data-s="${i}" aria-pressed="${!!F.states[i]}">${esc(STATE_L[k]||k)} <small>${fmt(sc[i])}</small></button>`).join('');
+ $('#cats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?'':chipC(c,i)).join('')+(META.cats.some((c,i)=>!HIDDEN.has(c[0])&&!F.cats[i])?'<button type="button" class="chip all" data-all="c">All</button>':'');$('#hidCats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?chipC(c,i):'').join('');
+ $('#states').innerHTML=META.states.map((k,i)=>`<button type="button" class="chip" data-s="${i}" aria-pressed="${!!F.states[i]}">${cdot('st',i)}${esc(STATE_L[k]||k)} <small>${fmt(sc[i])}</small></button>`).join('')+allBtn(F.states,'s');
 }
-function listView(){const b=map.getBounds();const inV=shown.filter(i=>b.contains([SITES[i].a,SITES[i].o]));
- $('#nView').textContent=fmt(inV.length);
+let HOLD=false;function holdList(on){HOLD=on;$('#listHold').hidden=!on}
+function listView(force){const b=map.getBounds();const inV=shown.filter(i=>b.contains([SITES[i].a,SITES[i].o]));
+ $('#nView').textContent=fmt(inV.length);if(HOLD&&!force)return;
  let base=F.q?shown:inV,near=false;
  if(!F.q&&inV.length>15000){const c=map.getCenter(),la=Math.floor(c.lat),lo=Math.floor(c.lng),ok=new Set();CELLS.forEach(([k],ci)=>{const[a,o]=k.split('_').map(Number);if(Math.abs(a-la)<=1&&Math.abs(o-lo)<=1)ok.add(ci)});base=inV.filter(i=>ok.has(SITES[i]._cell));near=true}
  const pick=base.slice().sort(F.mode==='tier'?(x,y)=>(SITES[x].r===4)-(SITES[y].r===4)||SITES[y].rs-SITES[x].rs:(x,y)=>((SITES[y].n?1:0)-(SITES[x].n?1:0))||(SITES[x].l>SITES[y].l?1:-1));
  $('#listH').textContent=(F.q?'Search results':near?'Near the center of the view':'In this view')+(F.mode==='tier'?', best rated first':'');
- const cap=innerWidth<760?50:150,top=pick.slice(0,cap);{const w=namesFor(top);if(w)w.then(()=>listView()).catch(()=>{})}
- $('#list').innerHTML=top.map(i=>{const s=SITES[i],c=META.counties[s.k];return `<li><button type="button" data-i="${i}"><span class="dot" style="background:var(--${F.mode==='tier'?'t'+s.r:'c'+s.c})"></span><span><span class="t">${esc(s.n||s.l)}</span><br><span class="s">${esc(s.n?s.l+' · ':'')}${esc(s.d?s.d+' · ':'')}${esc(c.n)}, ${esc(c.st)}${F.mode==='tier'?' · '+esc(META.tiers[s.r])+' '+s.rs:''}</span></span></button></li>`}).join('')||'<li class="note" style="padding:10px 0">Nothing here with these filters. Zoom out or turn categories back on.</li>';
+ const cap=innerWidth<760?50:150,top=pick.slice(0,cap);{const w=namesFor(top);if(w)w.then(()=>listView(true)).catch(()=>{})}
+ $('#list').innerHTML=top.map(i=>{const s=SITES[i],c=META.counties[s.k];return `<li><button type="button" data-i="${i}"><span class="dot" style="background:var(${cvar(VAL[F.mode]?F.mode:'cat',VAL[VAL[F.mode]?F.mode:'cat'](s))})"></span><span><span class="t">${esc(s.n||s.l)}</span><br><span class="s">${esc(s.n?s.l+' · ':'')}${esc(s.d?s.d+' · ':'')}${esc(c.n)}, ${esc(c.st)}${F.mode==='tier'?' · '+esc(META.tiers[s.r])+' '+s.rs:''}</span></span></button></li>`}).join('')||'<li class="note" style="padding:10px 0">Nothing here with these filters. Zoom out or turn categories back on.</li>';
  $('#listMore').textContent=pick.length>cap?`Showing ${cap} of ${fmt(pick.length)}. Zoom in to narrow the list.`:'';
 }
 function ring(){if(selRing)map.removeLayer(selRing);const s=SITES[sel];selRing=L.circleMarker([s.a,s.o],{renderer:ptR,radius:rad()+7,color:P.ink,weight:2.5,fill:false,interactive:false}).addTo(map)}
@@ -323,13 +429,17 @@ function select(i,fly){if(!SITES[i]._d||!NMok[SITES[i]._cell]){$('#card').innerH
  if(s.w){const[lang,...t]=s.w.split(':');extra+=`<a href="https://${esc(lang.length<4?lang:'en')}.wikipedia.org/wiki/${encodeURIComponent((lang.length<4?t.join(':'):s.w).replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia</a>`}
  if(s.src&&/^https?:\/\//.test(s.src))extra+=`<a href="${esc(s.src)}" target="_blank" rel="noopener">Source</a>`;
  if(s.q)extra+=`<a href="https://www.wikidata.org/wiki/${esc(s.q)}" target="_blank" rel="noopener">Wikidata</a>`;
+ if(s.n)extra+=`<a href="https://www.google.com/search?q=${encodeURIComponent('is "'+s.n+'" '+(s.d||c.n+' '+c.st)+' abandoned')}" target="_blank" rel="noopener">Web search: is it abandoned?</a>`;
  const facts=[['Recorded as',STATE_L[META.states[s.s]]]];if(s.cd)facts.push(['Condition',META.cond[s.cd]]);facts.push(['Location',META.lp[s.lp||0]]);if(META.size)facts.push(['Size',META.size[s.sz??4]+(s.bm?` (largest building about ${Number(s.bm).toLocaleString()} m²)`:'')+(s.A?` (site about ${s.A} acres)`:'')]);if(s.d)facts.push(['Address',s.d]);if(s.A)facts.push(['Footprint',fmt(s.A)+' acres']);
  for(const[k,v]of Object.entries(s.x||{}))facts.push([k,v]);facts.push(['Coordinates',s.a.toFixed(5)+', '+s.o.toFixed(5)]);
  $('#card').innerHTML=`<button class="x" type="button" aria-label="Close">×</button><div class="kind"><span class="dot" style="background:var(--c${s.c})"></span>${esc(META.cats[s.c][1])}</div>
  <h3>${esc(s.n||s.l)}</h3><p class="where">${esc(s.n?s.l+' · ':'')}${esc(c.n)}, ${esc(c.st)}</p>
- <dl>${facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${rating(s)}${links(s.a,s.o,extra)}`;
- $('#card').hidden=false;
- if(fly)map.flyTo([s.a,s.o],Math.max(map.getZoom(),15),{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:1.1});
+ <dl>${facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${rating(s)}${links(s.a,s.o,extra)}${noteBox(s)}`;
+ $('#card').hidden=false;bindNote(s);
+ if(fly){// glide to the place and leave it in the part of the map the card does not cover
+  const z=Math.max(map.getZoom(),15),cd=$('#card'),mh=map.getSize().y,cover=innerWidth<760?Math.min(cd.offsetHeight+8,mh*.56):0;
+  const pt=map.project([s.a,s.o],z).add([0,cover/2]),tgt=map.unproject(pt,z);
+  map.flyTo(tgt,z,{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:1.2,easeLinearity:.2})}
 }
 function rating(s){const f=s.rf;if(!f)return '';const ne=(f.h||[]).filter(h=>h.startsWith('NO ENTRY'));const km=v=>v<1?Math.round(v*1000)+' m':(v<10?v.toFixed(1):Math.round(v))+' km';
  const sub=f.sub||[0,0,0,0],lab=['Fresh water','Cover and isolation','Supply distance','Shelter'];
@@ -345,18 +455,26 @@ function lineCard(r,kind){const m=r.g[Math.floor(r.g.length/2)];if(selRing)map.r
  <h3>${esc(r.n||'Unnamed segment')}</h3><p class="where">${esc(r.k)} · segment about ${fmt(Math.round(len))} m</p>
  <div class="links"><a href="https://www.openstreetmap.org/way/${esc(r.i.slice(1))}" target="_blank" rel="noopener">OpenStreetMap record</a></div>${links(m[0],m[1],'')}`;$('#card').hidden=false}
 
-document.addEventListener('click',e=>{const t=e.target.closest('[data-z],[data-tt],[data-p],[data-d],[data-t],[data-c],[data-s],[data-i],[data-copy],.x');if(!t)return;
- if(t.dataset.z!=null){const i=+t.dataset.z;F.sz[i]=!F.sz[i];applyFilter()}
- if(t.dataset.tt!=null){const i=+t.dataset.tt;F.tt[i]=!F.tt[i];applyFilter()}
- else if(t.dataset.p!=null){const i=+t.dataset.p;F.lp[i]=!F.lp[i];applyFilter()}
- else if(t.dataset.d!=null){const i=+t.dataset.d;F.cond[i]=!F.cond[i];applyFilter()}
- else if(t.dataset.t!=null){const i=+t.dataset.t;F.tiers[i]=!F.tiers[i];applyFilter()}
- else if(t.dataset.c!=null){const i=+t.dataset.c;F.cats[i]=!F.cats[i];applyFilter()}
- else if(t.dataset.s!=null){const i=+t.dataset.s;F.states[i]=!F.states[i];applyFilter()}
- else if(t.dataset.i!=null)select(+t.dataset.i,true);
- else if(t.dataset.copy!=null){navigator.clipboard?.writeText(t.dataset.copy).then(()=>{t.textContent='Copied'},()=>{t.textContent=t.dataset.copy})}
+const FK={z:'sz',tt:'tt',p:'lp',d:'cond',t:'tiers',c:'cats',s:'states'};
+function tg(k,i){const a=F[FK[k]],free=j=>k!=='c'||!HIDDEN.has(META.cats[j][0]);
+ if(k==='c'&&!free(i)){a[i]=!a[i];return}
+ const idx=a.map((_,j)=>j).filter(free);
+ if(idx.every(j=>a[j])){idx.forEach(j=>a[j]=false);a[i]=true}else{a[i]=!a[i];if(!idx.some(j=>a[j]))idx.forEach(j=>a[j]=true)}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-z],[data-tt],[data-p],[data-d],[data-t],[data-c],[data-s],[data-all],[data-cby],[data-i],[data-ni],[data-copy],.x');if(!t)return;
+ const d=t.dataset;
+ for(const k of ['z','tt','p','d','t','c','s'])if(d[k]!=null&&!t.closest('#list')){holdList(false);tg(k,+d[k]);applyFilter();return}
+ if(d.all!=null){const a=F[FK[d.all]];a.forEach((_,j)=>{if(d.all!=='c'||!HIDDEN.has(META.cats[j][0]))a[j]=true});holdList(false);applyFilter()}
+ else if(d.cby!=null){F.mode=d.cby;restyle();applyFilter()}
+ else if(d.i!=null){const i=+d.i;if(t.closest('#list'))holdList(true);
+  if(innerWidth<760)document.querySelector('.map').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+  select(i,true)}
+ else if(d.ni!=null){const i=idxOf(d.ni);if(i!=null){if(innerWidth<760)document.querySelector('.map').scrollIntoView({behavior:'smooth'});select(i,true)}}
+ else if(d.copy!=null){navigator.clipboard?.writeText(d.copy).then(()=>{t.textContent='Copied'},()=>{t.textContent=d.copy})}
  else if(t.classList.contains('x')){$('#card').hidden=true;if(selRing)map.removeLayer(selRing);sel=null}});
-let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value.trim().toLowerCase();applyFilter()},180)});
+$('#listFree').onclick=()=>{holdList(false);listView()};
+// the kept list is let go as soon as the map is moved by hand
+map.on('dragstart',()=>{if(HOLD){holdList(false);}});map.getContainer().addEventListener('wheel',()=>{if(HOLD)holdList(false)},{passive:true});
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{holdList(false);F.q=e.target.value.trim().toLowerCase();if(F.q==='myceliation'){unlock('myco')}applyFilter()},180)});
 function fillAreas(){const a=$('#area'),have=new Set(META.counties.map(c=>c.st));a.innerHTML='<option value="">Whole map</option>';
  for(const [id,[lab,sts]] of Object.entries(AREAS)){const in_=sts.filter(x=>have.has(x));if(!in_.length)continue;const og=document.createElement('optgroup');og.label=lab;
   const all=document.createElement('option');all.value=id;all.textContent='All of '+(lab==='Eastern Canada'?'eastern Canada':lab);og.appendChild(all);
@@ -372,7 +490,7 @@ $('#area').addEventListener('change',e=>{F.area=e.target.value;fillCounties();ap
 $('#county').addEventListener('change',e=>{F.county=e.target.value;applyFilter();if(F.county!==''){const pts=shown.map(i=>[SITES[i].a,SITES[i].o]);if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:12})}});
 $('#rand').addEventListener('click',()=>{if(!shown.length)return;const named=shown.filter(i=>SITES[i].n),pool=named.length&&Math.random()<.7?named:shown;select(pool[Math.floor(Math.random()*pool.length)],true)});
 $('#fit').addEventListener('click',()=>{if(F.area!==''||F.county!==''){F.area='';F.county='';$('#area').value='';fillCounties();applyFilter()}const b=META.bounds;map.fitBounds([[b[0],b[1]],[b[2],b[3]]])});
-const setMode=m=>{F.mode=m;restyle();applyFilter()};$('#mCat').onclick=()=>setMode('cat');$('#mTier').onclick=()=>setMode('tier');
+
 $('#zin').onclick=()=>map.zoomIn();$('#zout').onclick=()=>map.zoomOut();
 $('#lRail').onchange=e=>{if(railL)e.target.checked?railL.addTo(map):map.removeLayer(railL)};
 $('#lRoad').onchange=e=>{if(roadL)e.target.checked?roadL.addTo(map):map.removeLayer(roadL)};
@@ -418,7 +536,10 @@ const LOD={lvl:'lo',lo:null,lol:null,idx:null,cells:{},key:'',busy:false,again:f
 function lodWant(){return map.getZoom()>=10.5?'hi':'lo'}
 function cellsInView(){const b=map.getBounds().pad(.25),out=[];for(let la=Math.floor(b.getSouth());la<=Math.floor(b.getNorth());la++)for(let lo=Math.floor(b.getWest());lo<=Math.floor(b.getEast());lo++){const k=la+'_'+lo;if(LOD.idx.has(k))out.push(k)}return out}
 const clean=a=>Array.isArray(a)&&Array.isArray(a[0])?a.map(clean).filter(x=>x.length):a;  // drop empty rings and polygons left by simplification
-const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
+// Base-map files store each run of coordinates as an encoded polyline ("~" + digits + code; scripts/polyencode.py).
+function depoly(t){const f=Math.pow(10,+t[1]),out=[];let i=2,a=0,o=0;while(i<t.length){for(let k=0;k<2;k++){let r=0,sh=0,b;do{b=t.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)o+=d;else a+=d}out.push([a/f,o/f])}return out}
+function unpoly(x){if(typeof x==='string')return /^~[0-6]/.test(x)?depoly(x):x;if(Array.isArray(x)){for(let i=0;i<x.length;i++)x[i]=unpoly(x[i]);return x}if(x&&typeof x==='object'){for(const k in x)x[k]=unpoly(x[k]);return x}return x}
+const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(unpoly);
 async function lodApply(){if(LOD.busy){LOD.again=true;return}LOD.busy=true;
  try{if(!LOD.lo){await PTS_READY;const R=await Promise.all(REGIONS.map(B=>Promise.all([getJ(B+'base_lo.json'),getJ(B+'lines_lo.json'),getJ(B+'b/index.json').catch(()=>[])])));
    const b={...R[0][0]};for(const x of R.slice(1)){const o=x[0];for(const f of Object.keys(o))if(Array.isArray(o[f])&&f!=='frame')b[f]=(b[f]||[]).concat(o[f]);b.frame=[Math.min(b.frame[0],o.frame[0]),Math.min(b.frame[1],o.frame[1]),Math.max(b.frame[2],o.frame[2]),Math.max(b.frame[3],o.frame[3])]}
@@ -536,12 +657,192 @@ $('#lStreets').onchange=()=>{store.set('streets',$('#lStreets').checked);stUpdat
 
 
 
+
+// ---- your notes on places: kept in this browser or app (localStorage), so new copies of the app or download keep them.
+// A note can be sent as a correction: that opens a GitHub issue form, and the public map changes only after review.
+const TAGS=[['Barriers and watch',['Fenced','Gated road','Boarded up','Posted: no trespassing','Cameras seen','Alarm signs','Caretaker or patrols','Dogs on site']],
+ ['Visibility',['Seen easily from the road','Hidden from the road','Neighbours close by']],
+ ['Hazards',['Unsafe floors or roof','Partly collapsed','Flooded','Asbestos or mould likely','Sharp debris or open shafts','Bats, wasps or other animals']],
+ ['Activity',['People living there','Recent visitors','Graffiti','Metal stripped (scrapping)','Demolition or construction under way','Hunting land in season']],
+ ['Land',['Inside a park or preserve','Private land around it','Utility or rail land','Owner gave permission']],
+ ['What I did',['Seen from outside only','Photographed','Checked on satellite only']]];
+const NV={abandoned:'Still abandoned or closed',inuse:'Not abandoned: in use or occupied',reused:'Rebuilt or reused for something else',demolished:'Demolished or gone',wrongloc:'Wrong location or wrong name',other:'Other'};
+const ISSUE='https://github.com/myceliation/vap/issues/new';
+let IDX=null;function idxOf(id){if(!IDX||IDX.size!==SITES.length){IDX=new Map();SITES.forEach((x,i)=>IDX.set(x.i,i))}return IDX.get(id)}
+function saveNotes(){store.set('notes',NOTES);renderNotes();if(Object.keys(NOTES).length>=5)unlock('spore')}
+function noteBox(s){const n=NOTES[s.i];
+ return `<details class="mynote"${n?' open':''}><summary>${n?'Your note: '+esc(NV[n.v]||n.v):'Add a note or report a correction'}</summary>${n&&n.tags&&n.tags.length?`<p class="tagline">${n.tags.map(esc).join(' · ')}</p>`:''}
+ <select id="nV" aria-label="What you found">${Object.entries(NV).map(([k,l])=>`<option value="${k}"${n&&n.v===k?' selected':''}>${l}</option>`).join('')}</select>
+ <textarea id="nT" rows="3" aria-label="Details" placeholder="What you saw or found, and when. A link to a news story, listing or photo helps.">${esc(n?.t||'')}</textarea>
+ <div class="tagrow" id="nTags">${TAGS.map(([g,L])=>`<b>${g}</b>`+L.map(t=>`<button type="button" class="tg" aria-pressed="${!!(n&&n.tags&&n.tags.includes(t))}">${t}</button>`).join('')).join('')}</div>
+ <div class="row"><button class="btn" type="button" id="nSave">Save note</button>${n?'<button class="btn ghost" type="button" id="nDel">Remove note</button>':''}<a class="btn ghost" id="nRep" href="${ISSUE}" target="_blank" rel="noopener">Send as a correction</a></div>
+ ${othersFor(s)}<p class="note">${n?'Saved '+esc(n.d)+(n.sent?', sent '+esc(n.sent):'')+'. ':''}Notes stay on this device. Sending opens a short form on GitHub (a free account is needed). A correction changes the public map only after it is checked against other records.</p></details>`}
+function cur(s){return {v:$('#nV').value,t:$('#nT').value.trim(),tags:[...document.querySelectorAll('#nTags .tg[aria-pressed=true]')].map(b=>b.textContent),d:new Date().toISOString().slice(0,10),n:s.n||s.l,a:+s.a.toFixed(6),o:+s.o.toFixed(6)}}
+function bindNote(s){const sv=$('#nSave');if(!sv)return;$('#nTags').onclick=e=>{const b=e.target.closest('.tg');if(b)b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))};
+ sv.onclick=()=>{NOTES[s.i]=Object.assign(NOTES[s.i]||{},cur(s));delete NOTES[s.i].sent;saveNotes();if(F.hideMine)applyFilter();select(sel,false)};
+ const dl=$('#nDel');if(dl)dl.onclick=()=>{delete NOTES[s.i];saveNotes();if(F.hideMine)applyFilter();select(sel,false)};
+ $('#nRep').onclick=()=>{const n=Object.assign({},NOTES[s.i]||{},cur(s));$('#nRep').href=repUrl([[s.i,n]]);NOTES[s.i]=Object.assign(n,{sent:n.d});store.set('notes',NOTES);renderNotes()}}
+function repUrl(list){const one=list.length===1,[id0,n0]=list[0];
+ const where=id=>{const i=idxOf(id);if(i==null)return '';const c=META.counties[SITES[i].k];return c?c.n+', '+c.st:''};
+ const q=new URLSearchParams({template:'correction.yml',title:one?`Correction: ${n0.n||id0} (${where(id0)})`:`Corrections: ${list.length} places`,
+  place_id:list.map(([id])=>id).join(', '),place_name:one?(n0.n||''):list.map(([,n])=>n.n).join('; ').slice(0,900),
+  coordinates:one?`${n0.a}, ${n0.o}`:'several',status:one?(NV[n0.v]||n0.v):'several (see details)',
+  evidence:(one?((n0.t||'')+(n0.tags&&n0.tags.length?'\nTags: '+n0.tags.join(', '):'')):list.map(([id,n])=>`- ${id} | ${n.n} | ${n.a}, ${n.o} | ${NV[n.v]||n.v} | ${n.d} | ${(n.t||'').replace(/\s+/g,' ')}`).join('\n')).slice(0,6000)});
+ return ISSUE+'?'+q.toString()}
+function renderNotes(){const ids=Object.keys(NOTES),un=ids.filter(id=>!NOTES[id].sent);
+ $('#notesList').innerHTML=ids.sort((a,b)=>(NOTES[b].d||'').localeCompare(NOTES[a].d||'')).slice(0,60).map(id=>{const n=NOTES[id];return `<li><button type="button" data-ni="${esc(id)}"><span class="dot" style="background:var(--g${Object.keys(NV).indexOf(n.v)+3})"></span><span><span class="t">${esc(n.n||id)}</span><br><span class="s">${esc(NV[n.v]||n.v)} · ${esc(n.d||'')}${n.sent?' · sent':''}${n.tags&&n.tags.length?' · '+esc(n.tags.slice(0,3).join(', '))+(n.tags.length>3?'…':''):''}</span></span></button></li>`}).join('');
+ $('#notesNote').textContent=ids.length?`${ids.length} note${ids.length>1?'s':''} on this device${un.length?', '+un.length+' not sent':''}. New copies of the app or download keep them; export them to keep a file copy too.`:'Open a place and use “Add a note” to mark what you found. Notes stay on this device, and new copies of the app or download do not remove them.';
+ const sb=$('#nSend');sb.hidden=!un.length;if(un.length){sb.textContent=`Send ${un.length} unsent note${un.length>1?'s':''}`;sb.href=repUrl(un.slice(0,40).map(id=>[id,NOTES[id]]))}}
+$('#nSend').onclick=()=>{const un=Object.keys(NOTES).filter(id=>!NOTES[id].sent).slice(0,40),d=new Date().toISOString().slice(0,10);un.forEach(id=>NOTES[id].sent=d);store.set('notes',NOTES);setTimeout(renderNotes,300)};
+$('#hideMine').checked=!!F.hideMine;$('#hideMine').onchange=e=>{F.hideMine=e.target.checked;store.set('hideMine',F.hideMine);applyFilter()};
+{const box=$('#nIO'),ta=$('#nPaste'),msg=$('#nIOnote'),fp=document.createElement('input');fp.type='file';fp.accept='.json,application/json,text/plain';
+ const pack=()=>JSON.stringify({app:'decay-atlas-notes',v:1,saved:new Date().toISOString(),notes:NOTES},null,1);
+ const xml=t=>String(t??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmtOut=()=>{const f=$('#nFmt').value,E=Object.entries(NOTES),dsc=n=>[NV[n.v]||n.v,(n.tags||[]).join(', '),n.t,n.d].filter(Boolean).join(' — '),home=location.origin+location.pathname;
+  if(f==='gpx')return ['gpx','application/gpx+xml','<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Decay Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n'+E.map(([id,n])=>`<wpt lat="${n.a}" lon="${n.o}"><name>${xml(n.n||id)}</name><desc>${xml(dsc(n))}</desc><link href="${xml(home+'#'+n.a+','+n.o+',17')}"/><type>${xml(id)}</type></wpt>`).join('\n')+'\n</gpx>\n'];
+  if(f==='kml')return ['kml','application/vnd.google-earth.kml+xml','<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Decay Atlas notes</name>\n'+E.map(([id,n])=>`<Placemark><name>${xml(n.n||id)}</name><description>${xml(dsc(n))}</description><ExtendedData><Data name="id"><value>${xml(id)}</value></Data></ExtendedData><Point><coordinates>${n.o},${n.a}</coordinates></Point></Placemark>`).join('\n')+'\n</Document></kml>\n'];
+  if(f==='html')return ['html','text/html','<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Decay Atlas notes</TITLE>\n<H1>Decay Atlas notes</H1>\n<DL><p>\n'+E.map(([id,n])=>`<DT><A HREF="${xml(home+'#'+n.a+','+n.o+',17')}">${xml(n.n||id)}</A>\n<DD>${xml(dsc(n))}`).join('\n')+'\n</DL><p>\n'];
+  return ['json','application/json',pack()]};
+ $('#nExport').onclick=()=>{const[ext,mime,txt]=fmtOut();box.hidden=false;ta.value=txt;$('#nCopy').hidden=false;msg.textContent='';
+  try{if(location.hostname!=='appassets.androidplatform.net'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download='decay-atlas-notes-'+new Date().toISOString().slice(0,10)+'.'+ext;document.body.appendChild(a);a.click();a.remove();msg.textContent='Saved as a file in your downloads. The same text is shown above.'}
+   else msg.textContent='Copy this text and keep it somewhere safe; paste it back with Import notes.'}catch(e){msg.textContent='Copy this text and keep it somewhere safe.'}};
+ $('#nCopy').onclick=()=>{navigator.clipboard?.writeText(ta.value).then(()=>msg.textContent='Copied.',()=>{ta.select();msg.textContent='Select all and copy.'})};
+ $('#nImport').onclick=()=>{box.hidden=false;$('#nCopy').hidden=true;ta.value='';ta.focus();msg.textContent='Notes you add here are merged with the ones already on this device; the newer note wins.'};
+ $('#nFile').onclick=()=>fp.click();fp.onchange=async()=>{if(fp.files[0]){ta.value=await fp.files[0].text()}};
+ $('#nDoImport').onclick=()=>{try{const j=parseList(ta.value),inc=j;let k=0;for(const[id,n]of Object.entries(inc)){if(!n||!n.v)continue;if(!NOTES[id]||(n.d||'')>=(NOTES[id].d||'')){NOTES[id]=n;k++}}saveNotes();applyFilter();msg.textContent=`Added or updated ${k} note${k===1?'':'s'}.`}catch(e){msg.textContent='That is not an exported notes file.'}}}
+
+
+// ---- lists from other people: notes files (.json from this map, .gpx, .kml) at any web address, checked once a day
+let SUBS=store.get('subs',[])||[],SUBC=store.get('subsCache',{})||{};
+function parseList(txt){txt=String(txt||'').trim();const out={};
+ if(/^[\[{]/.test(txt)){const j=JSON.parse(txt),N=j.notes||j;for(const[id,n]of Object.entries(N))if(n&&(n.v||n.t||n.tags))out[id]=n;return out}
+ const d=new DOMParser().parseFromString(txt,'application/xml');let k=0;
+ d.querySelectorAll('wpt').forEach(w=>{const a=+w.getAttribute('lat'),o=+w.getAttribute('lon');out[w.querySelector('type')?.textContent||('pt'+(k++))]={a,o,n:w.querySelector('name')?.textContent||'',t:w.querySelector('desc')?.textContent||'',v:'other',d:''}});
+ d.querySelectorAll('Placemark').forEach(p=>{const c=(p.querySelector('Point coordinates')?.textContent||'').trim().split(',');if(c.length<2)return;const id=p.querySelector('Data[name=id] value')?.textContent||('pt'+(k++));out[id]={a:+c[1],o:+c[0],n:p.querySelector('name')?.textContent||'',t:p.querySelector('description')?.textContent||'',v:'other',d:''}});
+ return out}
+function nearIdx(a,o){let best=null,bd=6e-7;for(let i=0;i<SITES.length;i++){const s=SITES[i],dy=s.a-a;if(dy>.001||dy<-.001)continue;const dx=(s.o-o)*.76,d2=dy*dy+dx*dx;if(d2<bd){bd=d2;best=i}}return best}
+function othersFor(s){const out=[];for(const sub of SUBS){const L=SUBC[sub.url];if(!L)continue;let n=L.notes[s.i];
+  if(!n&&L.byPos){const k=L.byPos[s.i];if(k)n=L.notes[k]}if(n)out.push(`<div class="others"><b>${esc(sub.name||sub.url)}</b>: ${n.v&&n.v!=='other'?esc(NV[n.v]||'')+' ':''}${n.tags&&n.tags.length?' · '+esc(n.tags.join(', ')):''}${n.t?'<br>'+esc(n.t):''}${n.d?' <span class="tagline">('+esc(n.d)+')</span>':''}</div>`)}
+ return out.join('')}
+function indexSub(url){const L=SUBC[url];if(!L||!SITES.length)return;L.byPos={};for(const[k,n]of Object.entries(L.notes)){if(idxOf(k)!=null||n.a==null)continue;const i=nearIdx(+n.a,+n.o);if(i!=null)L.byPos[SITES[i].i]=k}}
+async function fetchSub(sub,force){const c=SUBC[sub.url];if(!force&&c&&Date.now()-c.t<864e5){indexSub(sub.url);return}
+ try{const r=await fetch(sub.url,{cache:'no-cache'});if(!r.ok)throw r.status;SUBC[sub.url]={t:Date.now(),notes:parseList(await r.text())};indexSub(sub.url);try{store.set('subsCache',SUBC)}catch(e){}}catch(e){sub.err=String(e)}renderSubs()}
+function renderSubs(){$('#subList').innerHTML=SUBS.map((u,i)=>`<li><span style="flex:1"><b>${esc(u.name||u.url)}</b><br><span class="tagline">${SUBC[u.url]?Object.keys(SUBC[u.url].notes).length+' places':(u.err?'could not load ('+esc(u.err)+')':'loading…')}</span></span><button class="btn ghost" type="button" data-subdel="${i}" style="min-height:34px;padding:4px 10px">Remove</button></li>`).join('')}
+$('#subAdd').onclick=()=>{const url=$('#subUrl').value.trim();if(!/^https?:\/\//.test(url))return;const name=prompt?.('Name for this list (optional)','')||url.replace(/^https?:\/\//,'').slice(0,40);SUBS.push({url,name});store.set('subs',SUBS);$('#subUrl').value='';renderSubs();fetchSub(SUBS[SUBS.length-1],true)};
+$('#subList').onclick=e=>{const b=e.target.closest('[data-subdel]');if(!b)return;const u=SUBS.splice(+b.dataset.subdel,1)[0];delete SUBC[u.url];store.set('subs',SUBS);store.set('subsCache',SUBC);renderSubs()};
+renderSubs();PTS_READY.then(()=>{if(navigator.onLine)SUBS.forEach(u=>fetchSub(u));else SUBS.forEach(u=>indexSub(u.url))}).catch(()=>{});
+// ---- look: colour schemes and dot size
+// Found skins: hidden until earned. Spore print after five notes; Mycelium by searching the site's own name;
+// Saprotroph once both are found and a property has gone round the life cycle three times (lifecycle.html).
+const FOUND={spore:['Spore print',{theme:'light',bg:'#f4efe6',ink:'#3a2a1c',mute:'#7a6650',rule:'#e0d3bf',card:'#faf6ef',chip:'#ece2d2',land:'#f1e9dc',water:'#c9c2b4',park:'#ddd3bd',river:'#a99c86',road:'#cbb79a',trunk:'#8c6a48',county:'#b6a283',state:'#6b5238'}],
+ myco:['Mycelium',{theme:'dark',glow:1,bg:'#0c0b0a',ink:'#efe9dc',mute:'#a59a86',rule:'#2a2621',card:'#13110f',chip:'#1c1915',land:'#14120f',water:'#090c0d',park:'#191a13',river:'#3c4a4a',road:'#d8cfbd',trunk:'#fffaf0',county:'#5a5246',state:'#8a7f6c',rail:'#efe6d2',trace:'#bfb39c'}],
+ sapro:['Saprotroph',{theme:'dark',glow:1,bg:'#0d0a08',ink:'#f2d7b6',mute:'#b08a64',rule:'#33261b',card:'#16100c',chip:'#21180f',land:'#18110c',water:'#0a0b0c',park:'#1d1a0e',river:'#4b3b2a',road:'#c96f2a',trunk:'#ffb35a',county:'#6d4b30',state:'#a5703f',rail:'#e0a060',trace:'#8f6a45'}]};
+function unlocked(){const u=store.get('found',[])||[];if(u.includes('spore')&&u.includes('myco')&&!u.includes('sapro')&&store.get('cycle3',false))u.push('sapro');return u}
+function unlock(k){const u=store.get('found',[])||[];if(u.includes(k))return;u.push(k);store.set('found',u);showFound();const t=document.createElement('div');t.textContent='New look found: '+FOUND[k][0]+' (Look section)';t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:3000;font-weight:700';document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
+function showFound(){const g=$('#skinFound'),u=unlocked();if(!g)return;g.innerHTML=u.filter(k=>FOUND[k]).map(k=>`<option value="${k}">${FOUND[k][0]}</option>`).join('');g.hidden=!u.length;const cur=store.get('skin','');if(u.includes(cur))$('#skin').value=cur}
+const SKINS={day:{theme:'light'},night:{theme:'dark'},
+ oled:{theme:'dark',bg:'#000000',ink:'#e8e8e8',mute:'#9a9a9a',rule:'#222222',card:'#000000',chip:'#111111',land:'#0a0a0a',water:'#000000',park:'#0d1a10',river:'#123040',road:'#3a3a3a',trunk:'#4a4a4a',county:'#3a3a3a',state:'#666666',mask:'rgba(0,0,0,.6)'},
+ lamp:{theme:'dark',glow:1,bg:'#0d0b08',ink:'#f3e3c7',mute:'#b29a78',rule:'#2e271d',card:'#15120d',chip:'#1d1912',land:'#1a1610',water:'#070c12',park:'#181d12',river:'#294560',road:'#d08a2e',trunk:'#ffc56a',county:'#6a5236',state:'#a07a46',rail:'#c07040',trace:'#8a6a40',mask:'rgba(5,4,2,.55)'},
+ astro:{theme:'dark',dots:'red',bg:'#000000',ink:'#ff4a3a',mute:'#b3261e',rule:'#3a0b08',card:'#0a0000',chip:'#160302',land:'#080000',water:'#000000',park:'#120200',river:'#3d0a06',road:'#5a120c',trunk:'#7a1810',county:'#4a0e09',state:'#7a1810',rail:'#6a140c',trace:'#4a0e09',mask:'rgba(0,0,0,.6)',link:'#ff6b5a',t0:'#ff4a3a',t1:'#d63a2c',t2:'#a82c20',t3:'#7a1e16',t4:'#ff8a70',t5:'#4a0e09'},
+ unigrid:{theme:'light',bg:'#ffffff',ink:'#000000',mute:'#4a4a4a',rule:'#cfcfcf',card:'#ffffff',chip:'#f0ede6',land:'#f2ead6',water:'#a9cde3',park:'#c6dba6',river:'#6aa6cf',road:'#ffffff',trunk:'#c8452c',county:'#9a8f7a',state:'#000000',rail:'#5a5a5a',trace:'#8a8a8a'},
+ usgs:{theme:'light',bg:'#fbfaf3',ink:'#111111',mute:'#4d4d4d',rule:'#c9c4b2',card:'#fffef8',chip:'#f1eee2',land:'#fdfcf5',water:'#a8d8f0',park:'#c9e6b8',river:'#3d8fd1',road:'#d7372b',trunk:'#c0281e',county:'#7a3f8f',state:'#222222',rail:'#222222',trace:'#9a6a3a'},
+ sanborn:{theme:'light',bg:'#f3ead3',ink:'#2b2118',mute:'#6d5a45',rule:'#d6c7a5',card:'#f8f1df',chip:'#ece0c1',land:'#f1e6c9',water:'#9fc3cf',park:'#d3d9b0',river:'#6f9fb0',road:'#fbf6e8',trunk:'#e8a8a0',county:'#b08a62',state:'#5a3f28',rail:'#4a3a2a',trace:'#c48a7a'},
+ swiss:{theme:'light',bg:'#f8f7f2',ink:'#1f2326',mute:'#59616a',rule:'#d9d7cc',card:'#ffffff',chip:'#efeee6',land:'#f4f2e6',water:'#9cc6e4',park:'#cfe1bf',river:'#4f8fcc',road:'#ffffff',trunk:'#e3a33a',county:'#a497b8',state:'#6c5a8a',rail:'#3a3a3a',trace:'#8a8070'},
+ os:{theme:'light',bg:'#ffffff',ink:'#1a1a1a',mute:'#555555',rule:'#dddddd',card:'#ffffff',chip:'#f4f4f4',land:'#ffffff',water:'#9fd6f2',park:'#b8dc9b',river:'#1f9ad6',road:'#f7b240',trunk:'#ec6a2a',county:'#8d6aa8',state:'#5a3d7a',rail:'#222222',trace:'#9c6a3a'},
+ fog:{theme:'light',bg:'#eef1ef',ink:'#26302d',mute:'#5f6b67',rule:'#d3dad6',card:'#f8faf9',chip:'#e3e9e6',land:'#e7ebe7',water:'#bccbca',park:'#d3ded2',river:'#a3b8b6',road:'#d9d3cb',trunk:'#dfdad3',county:'#a9b4b0'},
+ moss:{theme:'dark',bg:'#141a15',ink:'#e4eadf',mute:'#9aa894',rule:'#2a352b',card:'#1a221b',chip:'#222c23',land:'#1b231c',water:'#0f1a18',park:'#22331f',river:'#2d4a42',road:'#4a4535',trunk:'#36362c',county:'#5f6f5b'},
+ dusk:{theme:'dark',bg:'#12141f',ink:'#e6e7f2',mute:'#9a9db5',rule:'#272a3d',card:'#181b29',chip:'#202436',land:'#191c2a',water:'#0c0f1c',park:'#1d2630',river:'#2c3a5c',road:'#43394f',trunk:'#2f2c40',county:'#5d6185'},
+ rust:{theme:'light',bg:'#f4ede3',ink:'#2a1d15',mute:'#6f5a4b',rule:'#dccbb8',card:'#fbf6ef',chip:'#ecdfcf',land:'#efe4d4',water:'#b9c2bd',park:'#d8d6bb',river:'#9fb0aa',road:'#d8a888',trunk:'#e3c3a9',county:'#a58c77'},
+ blueprint:{theme:'dark',bg:'#0f2440',ink:'#e8f1ff',mute:'#9fb6d6',rule:'#24426b',card:'#132b4c',chip:'#183358',land:'#12305a',water:'#0a1a31',park:'#163a5e',river:'#2a5788',road:'#4f74a8',trunk:'#3a5f92',county:'#7ea0cf'},
+ contrast:{theme:'light',bg:'#ffffff',ink:'#000000',mute:'#333333',rule:'#000000',card:'#ffffff',chip:'#eeeeee',land:'#ffffff',water:'#7fb3d5',park:'#c8e6c9',river:'#4a90c2',road:'#999999',trunk:'#666666',county:'#000000'}};
+const SKIN_KEYS=[['bg','Page background'],['ink','Text'],['card','Cards'],['land','Land'],['water','Water'],['park','Woods and parks'],['river','Rivers'],['road','Roads'],['county','County lines']];
+function hexOf(v){probe.style.color='';probe.style.color=v;const m=getComputedStyle(probe).color.match(/\d+/g)||[0,0,0];return '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('')}
+const PAL_KEYS=[...Array.from({length:48},(_,i)=>'c'+i),...[0,1,2,3,4,5].map(i=>'t'+i),...Array.from({length:10},(_,i)=>'g'+i),...[0,1,2,3,4].map(i=>'q'+i)];
+const OKABE=['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#999999','#000000','#882255'];  // Okabe and Ito (2008), Color Universal Design
+let GLOW=false;
+function applySkin(id,custom){const r=document.documentElement;for(const k of new Set([...Object.values(SKINS).flatMap(Object.keys),...PAL_KEYS,'link']))if(!['theme','glow','dots'].includes(k))r.style.removeProperty('--'+k);
+ if(id&&id!=='custom')r.dataset.skin=id;else delete r.dataset.skin;
+ const sk=id==='custom'?(custom||store.get('skinCustom',{})):FOUND[id]?FOUND[id][1]:SKINS[id]||{};if(sk.theme)r.dataset.theme=sk.theme;else delete r.dataset.theme;
+ for(const[k,v]of Object.entries(sk))if(!['theme','glow','dots'].includes(k))r.style.setProperty('--'+k,v);
+ GLOW=!!sk.glow;
+ if(sk.dots==='red'){for(let i=0;i<48;i++)r.style.setProperty('--c'+i,`hsl(${(i*7)%16},${70+(i*13)%30}%,${32+(i*11)%42}%)`);for(let i=0;i<10;i++)r.style.setProperty('--g'+i,`hsl(${i*2},85%,${30+i*5}%)`);for(let i=0;i<5;i++)r.style.setProperty('--q'+i,`hsl(4,85%,${28+i*10}%)`)}
+ else if(store.get('cbSafe',false)){[0,1,2,3,4].forEach((i,j)=>r.style.setProperty('--t'+i,['#009E73','#56B4E9','#E69F00','#999999','#D55E00'][j]));OKABE.forEach((c,i)=>r.style.setProperty('--g'+i,c));['#56B4E9','#0072B2','#E69F00','#D55E00','#999999'].forEach((c,i)=>r.style.setProperty('--q'+i,c))}
+ document.querySelector('meta[name=theme-color]').content=hexOf(getComputedStyle(document.body).backgroundColor);
+ restyle()}
+function skinRows(){const rows=$('#skinRows');rows.innerHTML=SKIN_KEYS.map(([k,l])=>`<label for="sk_${k}">${l}</label><input type="color" id="sk_${k}" data-sk="${k}">`).join('');
+ SKIN_KEYS.forEach(([k])=>{$('#sk_'+k).value=hexOf(`var(--${k})`)});
+ rows.oninput=e=>{const k=e.target.dataset.sk;if(!k)return;const c=store.get('skinCustom',{})||{};c[k]=e.target.value;const dark=parseInt(hexOf(c.bg||$('#sk_bg').value).slice(1,3),16)<100;c.theme=dark?'dark':'light';store.set('skinCustom',c);applySkin('custom',c)}}
+$('#cbSafe').checked=!!store.get('cbSafe',false);$('#cbSafe').onchange=e=>{store.set('cbSafe',e.target.checked);applySkin(store.get('skin',''))};
+$('#lowPow').checked=!!LOWP;$('#lowPow').onchange=e=>{store.set('lowp',e.target.checked);location.reload()};
+showFound();
+{const sel_=$('#skin'),id=store.get('skin','');sel_.value=id;$('#skinCustom').hidden=id!=='custom';if(id||store.get('cbSafe',false))applySkin(id);if(id==='custom')skinRows();
+ sel_.onchange=()=>{const v=sel_.value;store.set('skin',v);if(window.reliefForSkin)window.reliefForSkin(v);$('#skinCustom').hidden=v!=='custom';if(v==='custom'&&!Object.keys(store.get('skinCustom',{})||{}).length){skinRows();const c={};SKIN_KEYS.forEach(([k])=>c[k]=$('#sk_'+k).value);store.set('skinCustom',c)}applySkin(v);if(v==='custom')skinRows()};
+ $('#skinReset').onclick=()=>{store.set('skinCustom',{});applySkin('');skinRows();const c={};SKIN_KEYS.forEach(([k])=>c[k]=$('#sk_'+k).value);c.theme=document.documentElement.dataset.theme||'';store.set('skinCustom',c);applySkin('custom',c)};
+ const ds=$('#dotScale');ds.value=DOTK;ds.oninput=()=>{DOTK=+ds.value;store.set('dotk',DOTK);drawDots();if(sel!=null)ring()}}
+
+
+// ---- places along a route: tapped points, a Google Maps directions link, or a GPX/KML/GeoJSON file.
+// Roads come from the public OSRM router when online; offline the tapped points are joined by straight lines.
+{const RT={pts:[],line:null,way:[],drawing:false,layer:null,marks:L.layerGroup().addTo(map)};
+ const note=t=>$('#rNote').textContent=t;
+ function clearRoute(){RT.pts=[];RT.way=[];if(RT.layer)map.removeLayer(RT.layer);RT.layer=null;RT.marks.clearLayers();$('#rList').innerHTML='';note('');$('#rClear').hidden=true}
+ async function road(pts){if(pts.length<2)return pts;if(!navigator.onLine)return pts;
+  try{const u='https://router.project-osrm.org/route/v1/driving/'+pts.slice(0,25).map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(';')+'?overview=full&geometries=geojson';
+   const j=await (await fetch(u)).json();if(j.code==='Ok')return j.routes[0].geometry.coordinates.map(([o,a])=>[a,o])}catch(e){}
+  return pts}
+ async function show(way,label){RT.way=way;if(RT.layer)map.removeLayer(RT.layer);
+  RT.layer=L.polyline(way,{color:P.ink,weight:4,opacity:.75,interactive:false}).addTo(map);$('#rClear').hidden=false;
+  map.fitBounds(RT.layer.getBounds(),{padding:[30,30]});list(label)}
+ function list(label){const way=RT.way;if(way.length<2)return;const D=+$('#rDist').value,la0=way[0][0],kx=111.32*Math.cos(la0*Math.PI/180),ky=110.57;
+  const W=way.map(([a,o])=>[o*kx,a*ky]),cell=Math.max(D,1),grid=new Map(),key=(x,y)=>Math.floor(x/cell)+'_'+Math.floor(y/cell);
+  const cum=[0];for(let j=1;j<W.length;j++)cum[j]=cum[j-1]+Math.hypot(W[j][0]-W[j-1][0],W[j][1]-W[j-1][1]);
+  for(let j=0;j<W.length-1;j++){const x0=Math.min(W[j][0],W[j+1][0])-D,x1=Math.max(W[j][0],W[j+1][0])+D,y0=Math.min(W[j][1],W[j+1][1])-D,y1=Math.max(W[j][1],W[j+1][1])+D;
+   for(let gx=Math.floor(x0/cell);gx<=Math.floor(x1/cell);gx++)for(let gy=Math.floor(y0/cell);gy<=Math.floor(y1/cell);gy++){const k=gx+'_'+gy;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(j)}}
+  const hits=[];for(const i of shown){const s=SITES[i],x=s.o*kx,y=s.a*ky,segs=grid.get(key(x,y));if(!segs)continue;let best=1e9,along=0;
+   for(const j of segs){const[ax,ay]=W[j],[bx,by]=W[j+1],dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1e-12,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)),d=Math.hypot(ax+t*dx-x,ay+t*dy-y);if(d<best){best=d;along=cum[j]+t*Math.sqrt(L2)}}
+   if(best<=D)hits.push([i,best,along])}
+  hits.sort((p,q)=>p[2]-q[2]);const mi=k=>(k/1.609).toFixed(k<1.6?1:0);
+  note(`${fmt(hits.length)} places within ${$('#rDist').selectedOptions[0].text} of ${label||'the route'} (${mi(cum[cum.length-1])} miles), in order along the way.`);
+  $('#rList').innerHTML=hits.slice(0,300).map(([i,d,a])=>{const s=SITES[i],c=META.counties[s.k];return `<li><button type="button" data-i="${i}"><span class="dot" style="background:var(${cvar(VAL[F.mode]?F.mode:'cat',VAL[VAL[F.mode]?F.mode:'cat'](s))})"></span><span><span class="t">${esc(s.n||s.l)}</span><br><span class="s">mile ${mi(a)} · ${mi(d)} mi off the route · ${esc(c.n)}, ${esc(c.st)}</span></span></button></li>`}).join('');
+  const w=namesFor(hits.slice(0,300).map(h=>h[0]));if(w)w.then(()=>list(label)).catch(()=>{})}
+ $('#rDist').onchange=()=>list();
+ $('#rClear').onclick=clearRoute;
+ $('#rDraw').onclick=()=>{RT.drawing=!RT.drawing;$('#rDraw').textContent=RT.drawing?'Done: find places':'Tap points on the map';
+  if(RT.drawing){clearRoute();note('Tap the start, any stops, then the end. Press Done when finished.');if(innerWidth<760)document.querySelector('.map').scrollIntoView({behavior:'smooth'})}
+  else if(RT.pts.length>1){note('Finding roads…');road(RT.pts).then(w=>show(w,'your route'))}else note('Tap at least two points.')};
+ map.on('click',e=>{if(!RT.drawing)return;RT.pts.push([e.latlng.lat,e.latlng.lng]);L.circleMarker(e.latlng,{radius:6,color:P.ink,weight:2,fillColor:P.bg,fillOpacity:1}).addTo(RT.marks);
+  if(RT.pts.length>1){if(RT.layer)map.removeLayer(RT.layer);RT.layer=L.polyline(RT.pts,{color:P.ink,weight:2,dashArray:'4 6',interactive:false}).addTo(map)}});
+ async function geocode(q){const m=q.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);if(m)return [+m[1],+m[2]];
+  try{const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us,ca&q='+encodeURIComponent(q))).json();if(j[0])return [+j[0].lat,+j[0].lon]}catch(e){}return null}
+ async function fromLink(u){u=u.trim();if(!u)return;if(/goo\.gl|maps\.app/.test(u)){note('Short links cannot be read from here. Open the link, then copy the full address from the browser bar (it starts with google.com/maps/dir/).');return}
+  let stops=[];try{const x=new URL(u);if(x.searchParams.get('origin')||x.searchParams.get('destination')){stops=[x.searchParams.get('origin'),...(x.searchParams.get('waypoints')||'').split('|'),x.searchParams.get('destination')].filter(Boolean)}
+   else{const m=decodeURIComponent(x.pathname).match(/\/dir\/(.*?)(?:\/@|\/data=|$)/);if(m)stops=m[1].split('/').filter(Boolean).map(t=>t.replace(/\+/g,' '))}}catch(e){}
+  const dc=[...u.matchAll(/!1d(-?\d+\.\d+)!2d(-?\d+\.\d+)/g)].map(m=>[+m[2],+m[1]]);
+  if(!stops.length&&dc.length<2){note('That does not look like a Google Maps directions link.');return}
+  note('Finding the stops…');let pts=[];if(dc.length>=Math.max(2,stops.filter(t=>!/^-?\d+\.\d+,/.test(t)).length))pts=dc;else{for(const t of stops){const g=await geocode(t);if(g)pts.push(g)}}
+  if(pts.length<2){note('Could not find the stops in that link. Try typing them as points on the map.');return}
+  clearRoute();pts.forEach(p=>L.circleMarker(p,{radius:6,color:P.ink,weight:2,fillColor:P.bg,fillOpacity:1}).addTo(RT.marks));
+  note('Finding roads…');show(await road(pts),'the Google Maps route')}
+ $('#rLink').addEventListener('change',e=>fromLink(e.target.value));$('#rLink').addEventListener('paste',e=>setTimeout(()=>fromLink(e.target.value),50));
+ const fp=document.createElement('input');fp.type='file';fp.accept='.gpx,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml';$('#rFileB').onclick=()=>fp.click();
+ fp.onchange=async()=>{const f=fp.files[0];if(!f)return;const t=await f.text();let way=[];
+  try{if(/^\s*[\[{]/.test(t)){const g=JSON.parse(t),walk=o=>{if(!o)return;if(o.type==='FeatureCollection')o.features.forEach(walk);else if(o.type==='Feature')walk(o.geometry);else if(o.type==='LineString')way.push(...o.coordinates.map(([x,y])=>[y,x]));else if(o.type==='MultiLineString')o.coordinates.forEach(l=>way.push(...l.map(([x,y])=>[y,x])))};walk(g)}
+   else{const d=new DOMParser().parseFromString(t,'application/xml');
+    d.querySelectorAll('trkpt,rtept').forEach(n=>way.push([+n.getAttribute('lat'),+n.getAttribute('lon')]));
+    if(!way.length)d.querySelectorAll('LineString coordinates, coordinates').forEach(n=>n.textContent.trim().split(/\s+/).forEach(c=>{const[x,y]=c.split(',').map(Number);if(!isNaN(x)&&!isNaN(y))way.push([y,x])}))}}catch(e){}
+  if(way.length<2){note('No route line found in that file.');return}clearRoute();show(way,f.name)};
+}
+
+window.__da=()=>({F,NOTES,HOLD,map,repUrl,DOTK});  // for checking the page from the browser console
 // ---- offline use: installable site (service worker) and the "Save for offline use" button
 const APP=location.hostname==='appassets.androidplatform.net', LOCALCOPY=location.hostname==='localhost'||location.hostname==='127.0.0.1'||location.protocol==='file:';
 if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (function(){
  const sec=$('#offSec'),save=$('#offSave'),del=$('#offDel'),prog=$('#offProg'),note=$('#offNote');
- if(APP||LOCALCOPY){save.hidden=true;$('#offDl').hidden=true;$('#offJump').hidden=true;note.textContent='This is the offline copy of the map. Every place is stored on this device; street and satellite layers load only when there is a connection.';return}
+ renderNotes();
+ let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('#offInst').hidden=false});$('#offInst').onclick=async()=>{if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('#offInst').hidden=true};
+ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('#offHome').hidden=true;
+ if(APP||LOCALCOPY){save.hidden=true;$('#offHome').hidden=true;$('#offDl').innerHTML='Newer copies, checksums and the source code: <a href="spores.html">Spores: downloads</a> (needs a connection).';$('#offJump').hidden=true;note.textContent='This is the offline copy of the map. Every place is stored on this device; street and satellite layers load only when there is a connection.';return}
  if(!('caches' in window)||!('serviceWorker' in navigator)){save.hidden=true;note.textContent='This browser cannot keep an offline copy. Use the Android app or the Windows download below.';$('#offJump').onclick=()=>sec.scrollIntoView({behavior:'smooth'});return}
  const fmtMB=b=>(b/1e6).toFixed(0)+' MB';
  async function bases(){await PTS_READY;return REGIONS.length?REGIONS:[DATA]}
@@ -556,7 +857,7 @@ if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.se
   save.disabled=true;prog.hidden=false;prog.value=0;
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   const L=await lists(true);const urls=[];let bytes=0;for(const [b,j] of L)for(const [f,sz] of j.files){urls.push(b+f);bytes+=sz}
-  urls.push('./','index.html','guide.html','manifest.webmanifest','icon-192.png','icon-512.png','leaflet.min.js');
+  urls.push('./','index.html','guide.html','spores.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','leaflet.min.js');
   for(const b of await bases())urls.push(b+'regions.json');
   const c=await caches.open('atlas-data');let done=0,bad=0;
   async function worker(){while(urls.length){const u=urls.shift();try{const r=await fetch(u,{cache:'no-store'});if(r.ok)await c.put(u,r);else if(!/regions\.json$/.test(u))bad++}catch(e){bad++}done++;prog.value=done/(done+urls.length);note.textContent='Saving… '+done.toLocaleString()+' files'}}

@@ -16,6 +16,11 @@ Writes ne/<id>/site/data/sites.json, base.json, lines.json; then run make_lod.py
 Inputs: ne/raw/ (county500k.zip, ne_10m_*.geojson, closed.parquet, npl.json, acres.json, retired_plants.json),
 raw/haz/fuds_points.csv, raw/nid/nation.csv, raw/gmaps/gmaps_lists.csv, raw/union.pkl, VAPDIR/data/ne/*.json."""
 import csv, io, json, math, os, pickle, re, sys, zipfile
+def FSQ_SRC(base):  # Overture closed places, plus Foursquare's (fetch_fsq_closed.py) when present
+    import os
+    fs = [base] + (["raw/fsq/closed.parquet"] if os.path.exists("raw/fsq/closed.parquet") else [])
+    return "[" + ",".join("'" + f + "'" for f in fs) + "]"
+
 from collections import Counter, defaultdict
 import duckdb, shapefile
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, LineString, box, mapping
@@ -145,6 +150,7 @@ for r, rf in zip(P["rows"], RF["rows"]):
 print("Northeast layer:", dict(n0))
 
 # ---------------- Overture closed places ----------------
+NIGHT = {"bar", "lounge", "nightlife_venue", "dance_club", "adult_entertainment_venue", "casino", "brewery", "music_venue", "pub", "karaoke", "hookah_lounge"}
 DROP = {"atm", "shipping_or_delivery_service", "financial_service", "corporate_or_business_office", "real_estate_service", "professional_service", "b2b_service",
         "legal_service", "attorney_or_law_firm", "travel_service", "technical_service", "home_service", None}
 K = math.cos(math.radians(42))
@@ -156,7 +162,7 @@ for reg, L in sites.items():
     for s in L: named[reg].append(s)
 trees = {reg: (cKDTree([xy(s["a"], s["o"]) for s in L]), [toks(s["n"]) for s in L]) for reg, L in named.items() if L}
 for oid, nm, cat, conf, lat, lon, addr, town, srcs, upd in duckdb.connect().execute("""SELECT id, name, cat, confidence, lat, lon, addr, town, srcs, upd
-        FROM 'ne/raw/closed.parquet' WHERE NOT list_has_all(['BrightQuery','Overture'], list_distinct(srcs))""").fetchall():
+        FROM read_parquet(""" + FSQ_SRC('ne/raw/closed.parquet') + """, union_by_name=true) WHERE NOT list_has_all(['BrightQuery','Overture'], list_distinct(srcs))""").fetchall():
     if cat in DROP or not nm: n1["skipped type"] += 1; continue
     if CORE.contains(Point(lon, lat)): n1["in core"] += 1; continue
     k = county_of(lat, lon)
@@ -164,7 +170,7 @@ for oid, nm, cat, conf, lat, lon, addr, town, srcs, upd in duckdb.connect().exec
     reg = counties[k]["reg"]; tn = toks(nm)
     if reg in trees and tn and any(tn <= trees[reg][1][j] for j in trees[reg][0].query_ball_point(xy(lat, lon), 0.08)): n1["already mapped"] += 1; continue
     src_ = sorted(set(srcs) - {"Overture", "Overture-signals"}); last = max([u for u in (upd or []) if u] or [""])[:10]
-    sites[reg].append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["closedbiz"], "s": SI["disused"], "k": k,
+    sites[reg].append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["nightlife"] if cat in NIGHT and "nightlife" in CI else CI["closedbiz"], "s": SI["disused"], "k": k,
                        "l": "Closed " + (cat or "business").replace("_", " "), "n": nm, "cd": 6, "lp": 0, "sz": 4, "r": 5, "rs": 0,
                        "x": {"Listing": f"Marked permanently closed in Overture Maps (from {', '.join(src_)})" + (f"; record updated {last}" if last else ""),
                              **({"Address": ", ".join(v for v in (addr, town) if v)} if (addr or town) else {}),
@@ -330,15 +336,29 @@ NKN = {"demolished": ("documented", "Demolished", "Demolished (news report)"), "
        "seized": ("documented", "Seized or forfeited", "Seized or forfeited property (news report)"), "sheriff": ("documented", "Condition not verified", "Sheriff or tax sale reported (news report)"),
        "condemned": ("vacant", "Condition not verified", "Condemned building (news report)"), "closing": ("disused", "Condition not verified", "Closed or closing (news report)"),
        "vacant": ("vacant", "Condition not verified", "Vacant building (news report)"), "redevelopment": ("documented", "Condition not verified", "Area in need of redevelopment (news report)")}
-for NEWS, TAG in (("raw/news/news_hits.json", "news reports"), ("raw/search/sweep_hits.json", "search sweep")):
+for NEWS, TAG in (("raw/news/news_hits.json", "news reports"), ("raw/search/sweep_hits.json", "search sweep"), ("raw/crawl/crawl_hits.json", "link crawl")):
   if not os.path.exists(NEWS) or "Slated for demolition" not in CDN: continue
   for r in json.load(open(NEWS))["hits"]:
         stt, cd, lab = NKN[r["kind"]]
         put({"i": f"news{round(r['lat']*1e5)}_{round(r['lon']*1e5)}", "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI["building"], "s": SI[stt], "cd": CDN[cd],
-             "l": lab, "n": r["addr"].split(",")[0].title(), "x": {"News": "; ".join(f"{x['title']} ({x['site']}, {x['date']})" for x in r["reports"][:3]),
-             "Note": "Found by matching an address and a status word in the same sentence of a news report. Read the report before relying on it."},
+             "l": lab, "n": r.get("name") or r["addr"].split(",")[0].title(), "x": {"News": "; ".join(f"{x['title']} ({x['site']}, {x['date']})" for x in r["reports"][:3]),
+             "Note": ("Coordinates written on an explorer or history page found by the link crawl. Read the page before relying on it." if r.get("coords") else "Found by matching an address and a status word in the same sentence of a news report. Read the report before relying on it.")},
              "src": r["reports"][0]["link"]}, TAG, n4)
-MKN = {"bunker": ("military", "Bunker"), "cave": ("cave", "Cave entrance"), "castle": ("mansion", "Castle"), "rink": ("amuse", "Roller or ice rink"), "waterpark": ("amuse", "Water park"),
+
+# New York liquor licenses surrendered with no active license at the address (fetch_liquor.py)
+LQK = {"Cabaret": ("nightlife", "Closed cabaret or nightclub"), "Night Club": ("nightlife", "Closed nightclub"), "Tavern": ("nightlife", "Closed tavern"), "Bottle Club": ("nightlife", "Closed bottle club"),
+      "Restaurant": ("nightlife", "Closed bar or tavern"), "Restaurant Brewer": ("nightlife", "Closed brewpub"), "Club": ("institution", "Closed club (liquor license surrendered)"),
+      "Summer Club": ("institution", "Closed summer club"), "Catering Establishment": ("business", "Closed catering hall"), "Hotel": ("recreation", "Closed hotel bar or hotel"),
+      "Summer Hotel": ("recreation", "Closed summer hotel"), "Summer Hotel Liquor": ("recreation", "Closed summer hotel"), "Golf Club": ("recreation", "Closed golf club"),
+      "Golf Venue": ("recreation", "Closed golf venue"), "Legitimate theatre": ("recreation", "Closed theatre"), "Bowling": ("amuse", "Closed bowling alley")}
+if os.path.exists("raw/liquor/ny_closed.json") and "nightlife" in CI:
+    for r in json.load(open("raw/liquor/ny_closed.json"))["rows"]:
+        cat, lab = next((v for k_, v in LQK.items() if r["type"].startswith(k_)), ("nightlife", "Closed bar or club"))
+        put({"i": "nysla" + re.sub(r"\W", "", r["id"]), "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI[cat], "s": SI["disused"], "cd": CDN["Condition not verified"], "lp": 0,
+             "l": lab, "n": r["name"] or r["addr"], "x": {"License": f"New York {r['type']} license" + (f" first issued {r['first']}" if r["first"] else "") + f", surrendered (listed inactive; expiry date {r['expired']})",
+             "Address": f"{r['addr']}, {r['city']}", "Note": "No license is active at this address now. A surrendered license means the licensee gave it up; the building may hold a business under a new name."},
+             "src": "https://data.ny.gov/d/6dg3-2z7i"}, "NY liquor licenses", n4)
+MKN = {"nightlife": ("nightlife", "Bar, nightclub, strip club or adult venue"), "sport": ("recreation", "Former sports ground, golf course, pool or track"), "unfinished": ("building", "Unfinished building (construction stopped)"), "tower": ("power", "Disused tower or mast"), "collection": ("collection", "Museum, library, archive or gallery"), "worship": ("church", "Church, chapel, convent or other religious building"), "camp": ("youth", "Youth, scout or church camp"), "lodge": ("institution", "Lodge, club or social hall"), "bunker": ("military", "Bunker"), "cave": ("cave", "Cave entrance"), "castle": ("mansion", "Castle"), "rink": ("amuse", "Roller or ice rink"), "waterpark": ("amuse", "Water park"),
        "play": ("amuse", "Play center, arcade or trampoline park"), "bowling": ("amuse", "Bowling alley"), "gym": ("amuse", "Gym or health club"), "rec": ("amuse", "Recreation or community center")}
 if os.path.exists("raw/more_classes.json") and "cave" in CI:
     for r in json.load(open("raw/more_classes.json")):

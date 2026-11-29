@@ -1,0 +1,197 @@
+# Building and place classes for the search sweep and the news scan.
+# One class per line:   tier | label | other words for the same thing
+# The sweep joins each line into one search per county:
+#   ("abandoned" OR "permanently closed" OR ...) ("label" OR "word 2" OR "word 3") "County" State
+# Tier 1 is searched first in every county, then tier 2, then tier 3. Edit freely; lines starting with # are ignored.
+# The label is the progress key, so renaming a label makes the sweep search that class again.
+
+# ---- commerce
+1|office building|office park, corporate campus, corporate headquarters, office tower
+1|hotel|resort hotel, grand hotel, inn
+1|motel|motor lodge, motor inn, roadside motel
+1|mall|shopping mall, dead mall, shopping center, strip mall, galleria
+1|department store|Sears, Kmart, Macy's, J.C. Penney, Bradlees, Caldor, Jamesway, Ames
+2|big-box store|Toys R Us, Bed Bath & Beyond, Circuit City, Borders, Blockbuster, Kmart
+2|supermarket|grocery store, A&P, Pathmark, Grand Union
+1|restaurant|diner, tavern, roadhouse, pizzeria
+2|fast food restaurant|Howard Johnson's, Burger Chef, Roy Rogers, Pizza Hut building
+2|bank branch|bank building, savings bank, trust company building
+2|gas station|service station, filling station
+2|car dealership|auto dealership, used car lot
+2|nightclub|disco, discotheque, dance club, dance hall, ballroom, supper club
+2|strip club|go-go bar, gentlemen's club, topless bar, cabaret, burlesque club, exotic dance club
+2|bar|tavern, saloon, roadhouse, dive bar, pub, taproom, biker bar, juke joint
+3|adult theater|adult bookstore, adult cinema, peep show, XXX theater, adult video store
+3|music venue|concert hall, rock club, jazz club, VFW hall bar, rathskeller
+3|casino|gambling hall, racino, off-track betting, card room
+3|funeral home|mortuary, crematory
+3|newspaper building|printing plant, press building
+3|telephone exchange|telephone building, switching station
+
+# ---- entertainment and recreation
+1|movie theater|cinema, movie palace, multiplex, picture house
+1|drive-in|drive-in theater, drive-in movie
+1|theater|opera house, playhouse, vaudeville theater, music hall
+1|amusement park|theme park, kiddie park, trolley park, fun park
+1|roller rink|skating rink, roller skating rink, ice rink, ice arena
+1|water park|indoor water park, wave pool, water slide park
+1|bowling alley|bowling center, bowl-o-rama, lanes
+2|arcade|video arcade, family fun center, game room
+2|trampoline park|indoor play center, play place, kids gym, Discovery Zone, Chuck E. Cheese
+2|mini golf|miniature golf, putt-putt, go-kart track, batting cages
+1|golf course|country club, golf club, driving range
+1|ski area|ski resort, ski slope, ski lodge, ski lift, chairlift
+1|summer camp|sleepaway camp, overnight camp, children's camp, youth camp, camp for boys, camp for girls, day camp
+1|scout camp|boy scout camp, girl scout camp, cub scout camp, scout reservation, scout camp, council camp, scout cabin
+1|YMCA camp|YMCA camp, YWCA camp, Y camp, YMHA camp, JCC camp, Boys and Girls Club camp, Police Athletic League camp
+1|church camp|bible camp, Christian camp, Catholic camp, CYO camp, Methodist camp, Lutheran camp, Jewish camp, retreat center
+1|special needs camp|camp for disabled children, camp for the disabled, Easter Seals camp, camp for handicapped children, polio camp, therapeutic camp, special needs camp
+2|charity camp|fresh air camp, Fresh Air Fund camp, settlement house camp, Salvation Army camp, 4-H camp, Camp Fire camp, union camp, orphanage camp
+1|hunting club|hunting club, hunt club, deer camp, sportsmen's club, fish and game club, rod and gun club, gun club, shooting range
+1|resort|bungalow colony, Borscht Belt hotel, vacation resort, lodge
+2|racetrack|raceway, speedway, horse track, harness track, dragstrip
+2|stadium|ballpark, arena, sports complex, field house
+2|zoo|game farm, wild animal park, safari park, petting zoo
+2|swimming pool|public pool, natatorium, bathhouse, lido
+2|gym|health club, fitness center, athletic club, racquet club
+2|recreation center|community center, YMCA, YWCA, boys club, rec center
+3|marina|boatyard, yacht club, boat club
+3|campground|RV park, trailer park, cabin colony
+3|observation tower|lookout tower, fire tower, scenic overlook
+
+# ---- health and institutions
+1|hospital|medical center, infirmary, community hospital
+1|psychiatric hospital|state hospital, asylum, lunatic asylum, mental hospital, psychiatric center
+1|sanatorium|sanitarium, tuberculosis hospital, preventorium
+1|nursing home|rest home, convalescent home, old age home, county home
+1|state school|training school, developmental center, institution for the feeble-minded
+2|orphanage|children's home, foundling home
+2|poor farm|almshouse, poorhouse, county poor farm
+1|prison|jail, penitentiary, reformatory, correctional facility, workhouse
+2|juvenile detention center|reform school, youth house, detention home
+2|military hospital|veterans hospital, VA hospital, naval hospital
+3|quarantine station|lazaretto, pest house, quarantine hospital
+3|leper colony|isolation hospital
+
+# ---- education and religion
+1|school|elementary school, high school, schoolhouse, one-room schoolhouse, middle school
+1|college|university, seminary, campus, academy, junior college
+2|boarding school|military academy, prep school
+1|church|chapel, cathedral, meeting house, parish
+2|synagogue|temple, shul
+2|convent|monastery, abbey, friary, retreat house, novitiate
+3|religious camp|camp meeting grounds, tabernacle, bible conference
+2|library|public library, Carnegie library, reading room
+
+# ---- civic and government
+1|police station|police department, police barracks, state police barracks
+1|firehouse|fire station, fire company, hose company
+1|town hall|city hall, borough hall, municipal building
+2|courthouse|county courthouse, court house
+2|post office|post office building
+1|armory|national guard armory, arsenal
+2|lodge|Elks lodge, Moose lodge, VFW post, American Legion post, Masonic temple, Odd Fellows hall, Grange hall, union hall
+2|fraternal hall|Shriners, Shrine temple, Knights of Columbus, Eagles aerie, Improved Order of Red Men, Knights of Pythias, Sons of Italy, Masonic lodge
+2|ethnic club|turnverein, Turner hall, Sokol hall, German club, Polish club, Ukrainian hall, Italian American club, Hibernian hall
+3|retreat house|retreat house, convent, monastery, ashram, spiritual center, conference center, novitiate
+2|club|social club, athletic club, private club, boathouse
+3|government building|federal building, state office building, customs house
+3|weather station|observatory, radio observatory
+2|nature center|nature center, environmental education center, environmental center, outdoor education center, field school, nature camp, interpretive center, visitor center
+2|field station|biological station, field station, research station, marine laboratory, experiment station, agricultural experiment station, wildlife research center, forestry station
+2|fish hatchery|fish hatchery, game farm, pheasant farm, wildlife management area headquarters, game preserve, deer park, wildlife refuge headquarters, fish and game station
+2|nature preserve building|nature preserve, bird sanctuary, Audubon center, arboretum, botanical garden, natural history museum, planetarium, zoo
+3|dissolved organization|defunct club, disbanded club, dissolved nonprofit, closed museum, defunct museum, former headquarters, abandoned clubhouse, former lodge
+
+# ---- industry and utilities
+1|factory|plant, works, manufacturing plant, industrial plant
+1|mill|textile mill, paper mill, silk mill, woolen mill, grist mill, saw mill
+2|foundry|forge, steel mill, iron works, blast furnace, furnace
+2|brewery|distillery, winery, bottling plant
+2|cannery|packing plant, slaughterhouse, meatpacking plant
+1|warehouse|distribution center, storage building, cold storage
+1|power plant|generating station, power station, steam plant, coal plant
+2|substation|transformer station
+2|water works|pumping station, filtration plant, reservoir, water tower, standpipe
+2|sewage plant|wastewater plant, treatment plant
+2|gas works|gasworks, gas holder, manufactured gas plant
+2|chemical plant|refinery, oil refinery, tank farm
+2|laboratory|research center, research laboratory, research campus
+3|nuclear site|uranium plant, nuclear fuel plant, reactor, FUSRAP
+2|ammunition plant|munitions plant, powder works, explosives plant, arsenal
+1|mine|coal mine, iron mine, zinc mine, colliery, breaker, mine shaft, adit
+1|quarry|sand pit, gravel pit, clay pit, strip mine
+2|kiln|lime kiln, charcoal kiln, brick works, brickyard
+2|grain elevator|silo, feed mill, grain silo
+3|ice house|icehouse, ice plant
+3|tannery|leather works
+
+# ---- transport
+1|railroad station|train station, depot, railway station, trolley station
+1|railroad tunnel|tunnel, rail tunnel, road tunnel
+1|railcar|caboose, boxcar, passenger car, locomotive, trolley, streetcar, train car
+2|rail yard|roundhouse, railroad shop, freight yard, engine house
+2|railroad bridge|trestle, viaduct, rail bridge
+2|bridge|truss bridge, covered bridge, drawbridge
+1|airport|airfield, airstrip, aerodrome, seaplane base
+2|plane wreck|aircraft wreck, crash site
+1|ship|ghost ship, hulk, shipwreck, barge, ferry, tugboat, freighter, boat graveyard
+2|pier|wharf, dock, ferry terminal, ferry slip, boardwalk
+2|lighthouse|light station, lightship, lifesaving station, coast guard station
+2|canal|canal lock, lock house, towpath, aqueduct
+3|toll plaza|toll booth, turnpike service area, rest stop
+3|subway station|abandoned subway, ghost station, trolley tunnel
+3|bus garage|bus depot, trolley barn, car barn
+
+# ---- military and cold war
+1|nike missile site|Nike base, missile site, missile silo
+1|military base|army base, air force base, naval air station, fort, camp
+2|bunker|fallout shelter, blast shelter, command bunker
+2|coastal battery|gun battery, fire control tower, coastal fort, battery
+2|radar station|radar site, SAGE site, early warning station
+3|military housing|officers quarters, barracks
+
+# ---- homes and land
+1|mansion|estate, manor, castle, villa, carriage house
+1|house|farmhouse, homestead, cottage, cabin, bungalow, rowhouse
+2|apartment building|tenement, housing project, public housing, apartment complex
+2|farm|dairy farm, barn, chicken farm, poultry farm, orchard
+2|castle|stone castle, folly, tower house
+2|ghost town|abandoned town, abandoned village, lost town, company town, mining town
+2|cemetery|graveyard, family cemetery, burial ground, potter's field
+3|estate gardens|gardens, greenhouse, conservatory, nursery
+
+# ---- left behind outdoors
+1|junkyard|salvage yard, scrapyard, auto salvage, car graveyard
+2|abandoned cars|car graveyard, abandoned vehicles, abandoned bus, abandoned truck
+2|dam|breached dam, mill dam, spillway
+2|cave|cavern, mine cave, show cave
+3|abandoned road|abandoned highway, abandoned turnpike, old road
+3|radio tower|transmitter site, broadcast tower, antenna farm
+3|ski jump|ski lift, rope tow, T-bar
+3|tower|water tank, observation tower, smokestack
+# collections: anything that holds archives, books, objects or records
+1|museum|museum, history museum, art museum, children's museum, science museum, local history museum, house museum, heritage center
+1|historical society|historical society, historical association, history center, heritage society, historic house, preservation society, landmark society
+2|archive|archives, records center, special collections, county archives, archive building, records storage, document storage
+2|gallery or arts center|art gallery, arts center, art league, artists' studios, artist colony, cultural center, art school
+2|college or seminary|college campus, university building, seminary, junior college, business school, bible college, normal school, dormitory
+2|private school|academy, private school, parochial school, boarding school, military academy, Catholic school, yeshiva, finishing school
+# religious buildings and their history
+2|convent or monastery|convent, monastery, abbey, priory, friary, novitiate, motherhouse, cloister
+2|cathedral or shrine|cathedral, basilica, shrine, chapel, mission church, parish church, meetinghouse, Quaker meeting house
+2|synagogue or temple|synagogue, shul, temple, mosque, Buddhist temple, Hindu temple, gurdwara, Kingdom Hall
+3|rectory or parish house|rectory, parsonage, manse, parish house, parish hall, church hall, Sunday school building, parish school
+3|camp meeting ground|camp meeting, tabernacle, revival grounds, Chautauqua, assembly grounds, spiritualist camp, Shaker village, religious colony
+3|religious order house|Jesuit house, Franciscan friary, Benedictine abbey, Carmelite monastery, Dominican sisters, Sisters of Charity, Christian Brothers, retreat house
+# sports grounds, unfinished buildings and towers
+1|stalled high-rise|unfinished building, stalled construction, unfinished tower, skeleton building, half-built, construction halted, abandoned construction site
+2|stalled development|abandoned subdivision, unfinished housing development, ghost subdivision, stalled condo project, abandoned hotel project, unfinished mall
+2|radio or cell tower|abandoned cell tower, dismantled tower, unused antenna tower, defunct radio station, transmitter building, AM tower site, microwave relay
+2|tennis or swim club|tennis club, racquet club, swim club, swim and tennis club, beach club, cabana club, bath house
+2|ballfield or sports complex|baseball field, ballpark, softball complex, little league field, football stadium, high school stadium, velodrome, sports dome
+2|ice arena|ice arena, hockey rink, curling club, figure skating club, skating pond house
+3|shooting or archery range|archery range, trap range, skeet range, rifle range, pistol range, gun range
+3|motorsport track|motocross track, karting track, dirt track, drag strip, quarter midget track, speedway oval
+2|horse track or farm|racetrack stables, horse farm, equestrian center, riding academy, polo field, harness racing, fairgrounds grandstand
+2|swimming pool|public pool, municipal pool, natatorium, bathhouse, beach pavilion, swimming hole resort

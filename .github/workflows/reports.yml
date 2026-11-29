@@ -1,0 +1,76 @@
+# Correction reports from the map ("Send as a correction" opens the issue form in .github/ISSUE_TEMPLATE/correction.yml).
+# When a report arrives, this posts the checks the owner needs (who sent it, how many they have sent, other reports on
+# the same place, and links to look at the place) and flags reports that need extra care. Nothing changes on the map
+# until the repository owner adds the "approved" label; scripts/fetch_reports.py then reads approved reports at the
+# next rebuild. "rejected" closes a report without changes.
+name: Correction reports
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  issues: write
+jobs:
+  check:
+    if: github.event.action == 'opened' && startsWith(github.event.issue.title, 'Correction')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const iss = context.payload.issue, me = iss.user.login, {owner, repo} = context.repo;
+            const body = iss.body || '';
+            const field = l => { const m = body.match(new RegExp('### ' + l + '\\s+([\\s\\S]*?)(?=\\n### |$)')); return m ? m[1].trim().replace(/^_No response_$/, '') : '' };
+            const ids = field('Place ID').split(/[,\s]+/).filter(Boolean), coords = field('Coordinates'), name = field('Place name');
+            const evid = field('Details and how you know'), how = field('How did you check\\?'), status = field('What you found');
+            const user = (await github.rest.users.getByUsername({username: me})).data;
+            const ageDays = Math.floor((Date.now() - new Date(user.created_at)) / 864e5);
+            const since = new Date(Date.now() - 864e5).toISOString();
+            const mine = (await github.rest.search.issuesAndPullRequests({q: `repo:${owner}/${repo} is:issue author:${me} "Correction" in:title created:>${since}`})).data.total_count;
+            let others = [];
+            for (const id of ids.slice(0, 5)) {
+              const r = await github.rest.search.issuesAndPullRequests({q: `repo:${owner}/${repo} is:issue "${id}" in:body`});
+              others.push(...r.data.items.filter(x => x.number !== iss.number).map(x => `#${x.number} (${x.state}${x.labels.some(l => l.name === 'approved') ? ', approved' : ''})`));
+            }
+            const flags = [];
+            if (ageDays < 30) flags.push(`account is ${ageDays} days old`);
+            if (mine > 10) flags.push(`${mine} correction reports from this account in the last 24 hours`);
+            if (ids.length > 40) flags.push(`${ids.length} places in one report`);
+            if (evid.length < 15) flags.push('almost no details given');
+            if (!/https?:\/\//.test(evid) && /someone told|other/i.test(how)) flags.push('no link and not seen first-hand');
+            const ll = (coords.match(/-?\d+\.\d+/g) || []).slice(0, 2).join(',');
+            const look = ll ? [
+              `[Satellite](https://www.google.com/maps/@?api=1&map_action=map&center=${ll}&zoom=19&basemap=satellite)`,
+              `[Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll})`,
+              `[Esri Wayback (dated imagery)](https://livingatlas.arcgis.com/wayback/#mapCenter=${ll.split(',').reverse().join('%2C')}%2C18)`,
+              `[Web search](https://www.google.com/search?q=${encodeURIComponent('"' + name + '" abandoned OR closed OR reopened OR demolished')})`,
+              `[On the map](https://myceliation.github.io/vap/#${ll},17)`].join(' · ') : '';
+            const lines = [
+              `**Checks for the reviewer** (automatic; this report does not change the map until the owner adds the \`approved\` label)`, '',
+              `- Reported: ${status || '(not given)'} · checked by: ${how || '(not given)'}`,
+              `- Places: ${ids.length || 0}${ids.length ? ' (' + ids.slice(0, 8).join(', ') + (ids.length > 8 ? ', …' : '') + ')' : ''}`,
+              `- Sender's account age: ${ageDays} days · correction reports from them in the last 24 hours: ${mine}`,
+              `- Other reports on the same place: ${others.length ? [...new Set(others)].join(', ') : 'none'}`,
+              look ? `- Look at it: ${look}` : '',
+              flags.length ? `\n**Needs extra care:** ${flags.join('; ')}.` : '', '',
+              `To accept: add the \`approved\` label. To decline: add \`rejected\`. Approved reports change the place's condition at the next rebuild; nothing is ever deleted from the map, and the report is linked from the place.`];
+            await github.rest.issues.createComment({owner, repo, issue_number: iss.number, body: lines.filter(x => x !== '').join('\n')});
+            const add = ['correction', 'needs-review']; if (flags.length) add.push('needs-extra-care');
+            await github.rest.issues.addLabels({owner, repo, issue_number: iss.number, labels: add});
+  decide:
+    if: github.event.action == 'labeled' && (github.event.label.name == 'approved' || github.event.label.name == 'rejected')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner, repo} = context.repo, n = context.payload.issue.number, lab = context.payload.label.name;
+            if (context.payload.sender.login !== owner) {
+              await github.rest.issues.removeLabel({owner, repo, issue_number: n, name: lab});
+              await github.rest.issues.createComment({owner, repo, issue_number: n, body: `Only the repository owner can mark a correction ${lab}.`});
+              return;
+            }
+            try { await github.rest.issues.removeLabel({owner, repo, issue_number: n, name: 'needs-review'}) } catch (e) {}
+            await github.rest.issues.createComment({owner, repo, issue_number: n, body: lab === 'approved'
+              ? 'Approved. The place will show this correction after the next map rebuild.'
+              : 'Declined: the other records do not support this change yet. You can reopen this with more details or a link.'});
+            await github.rest.issues.update({owner, repo, issue_number: n, state: 'closed', state_reason: lab === 'approved' ? 'completed' : 'not_planned'});

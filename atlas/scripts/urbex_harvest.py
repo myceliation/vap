@@ -36,7 +36,8 @@ DEFAULT_KEYWORDS = ("hospital, asylum, psychiatric, sanatorium, school, church, 
 BROAD_SUBS = {"urbanexploration", "urbex", "abandonedporn", "abandoned", "ghosttowns", "abandonedhouses", "abandonedcanada", "newjersey"}  # filtered to the region terms
 
 STEPS = ["Check packages", "Reddit archives (no account)", "Reddit API (unused)", "Reddit keyword search (unused)",
-         "Brave API (unused)", "YouTube channels (optional)", "News sites (optional)", "Search sweep (optional)", "Write CSV"]
+         "Brave API (unused)", "YouTube channels (optional)", "News sites (optional)", "Search sweep (optional)", "Link crawl (optional)",
+         "Website checks (optional)", "Documents (optional)", "Write CSV"]
 # Files the cloud build cannot fetch (the sites refuse automated requests). Open each in your browser, save it,
 # and put it in the "by_hand" folder next to this app; send the folder along with the CSVs.
 BY_HAND = [
@@ -92,6 +93,16 @@ class App:
         self.sweep = tk.BooleanVar(value=s.get("sweep", False))
         ttk.Checkbutton(frm, text="Search sweep: every building class in every county through search engines (free; resumes where it stopped)",
                         variable=self.sweep).pack(anchor="w", pady=(8, 0))
+        self.crawl = tk.BooleanVar(value=s.get("crawl", False))
+        ttk.Checkbutton(frm, text="Link crawl: follow the sweep and news results out to small blogs and collections, layer by layer (resumes)",
+                        variable=self.crawl).pack(anchor="w", pady=(8, 0))
+        row("Most pages to read this run (one per site every 3 seconds; 3000 is about 3 hours)", "crawl_pages", "3000", width=10)
+        self.sites = tk.BooleanVar(value=s.get("sites", True))
+        ttk.Checkbutton(frm, text="Website checks: open the home page of every mapped place that has a website, and ask the Internet Archive when it was last saved",
+                        variable=self.sites).pack(anchor="w", pady=(8, 0))
+        self.docs = tk.BooleanVar(value=s.get("docs", True))
+        ttk.Checkbutton(frm, text="Documents: download the reports listed in docs_wanted.txt that are not saved yet (for example the Walpack survey)",
+                        variable=self.docs).pack(anchor="w", pady=(8, 0))
         row("Sweep engine: ddgs (built in) or the address of your SearXNG server", "sweep_backend", "ddgs")
         row("Sweep states and provinces (blank = the whole map; or for example NJ,PA,NY)", "sweep_states", "")
         row("Most searches this run (one every 6-9 seconds; 500 is about an hour)", "sweep_limit", "500", width=10)
@@ -180,14 +191,14 @@ class App:
         if not self.remember.get():
             if os.path.exists(SETTINGS): os.remove(SETTINGS)
             return
-        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get(); d["rarch"] = self.rarch.get()
+        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get(); d["rarch"] = self.rarch.get(); d["sites"] = self.sites.get(); d["docs"] = self.docs.get(); d["crawl"] = self.crawl.get()
         with open(SETTINGS, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
 
     # ---------- run
     def start(self):
         cfg = {k: v.get().strip() for k, v in self.vars.items()}
-        cfg["news"] = self.news.get(); cfg["sweep"] = self.sweep.get(); cfg["rarch"] = self.rarch.get()
-        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"] and not cfg["rarch"]:
+        cfg["news"] = self.news.get(); cfg["sweep"] = self.sweep.get(); cfg["rarch"] = self.rarch.get(); cfg["crawl"] = self.crawl.get(); cfg["sites"] = self.sites.get(); cfg["docs"] = self.docs.get()
+        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"] and not cfg["rarch"] and not cfg["crawl"] and not cfg["sites"] and not cfg["docs"]:
             messagebox.showwarning("Urbex Harvest", "Enter Reddit credentials, a Brave key or a YouTube key, or tick the news scan."); return
         self.save()
         self.stop.clear()
@@ -403,15 +414,43 @@ class App:
             else:
                 self.light(7, "skip")
 
-            # 9 write
-            self.light(8, "run")
+            # 9 link crawl (link_crawl.py)
+            if cfg.get("crawl") and not self.stop.is_set():
+                self.light(8, "run")
+                try:
+                    sys.path.insert(0, HERE); import link_crawl
+                    try: pg = int(cfg.get("crawl_pages") or 3000)
+                    except ValueError: pg = 3000
+                    cout = os.path.join(os.path.dirname(cfg["out"] or os.path.join(HERE, "x")), "crawl")
+                    hits = link_crawl.run(cout, pages=pg, log=self.say, stop=self.stop.is_set)
+                    self.say(f"Link crawl: {len(hits)} located places so far in {cout} (see collections.csv for the best sites)"); self.light(8, "ok")
+                except Exception as e:
+                    self.say(f"Link crawl stopped: {e}"); self.light(8, "fail")
+            else:
+                self.light(8, "skip")
+
+            # 10 website checks (site_check.py) and 11 documents (fetch_docs.py)
+            base_out = os.path.dirname(cfg["out"] or os.path.join(HERE, "x"))
+            for idx, key, modname, sub in ((9, "sites", "site_check", "sitecheck"), (10, "docs", "fetch_docs", "")):
+                if cfg.get(key) and not self.stop.is_set():
+                    self.light(idx, "run")
+                    try:
+                        sys.path.insert(0, HERE); mod = __import__(modname)
+                        mod.run(os.path.join(base_out, sub) if sub else base_out, log=self.say, stop=self.stop.is_set); self.light(idx, "ok")
+                    except Exception as e:
+                        self.say(f"{STEPS[idx]} stopped: {e}"); self.light(idx, "fail")
+                else:
+                    self.light(idx, "skip")
+
+            # 12 write
+            self.light(11, "run")
             out = cfg["out"] or os.path.join(HERE, "urbex_posts.csv")
             with open(out, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader()
                 for p in sorted(posts.values(), key=lambda x: x["created"] or "", reverse=True): w.writerow(p)
-            self.light(8, "ok"); self.q.put(("count", len(posts)))
+            self.light(11, "ok"); self.q.put(("count", len(posts)))
             self.say(f"Wrote {len(posts)} posts to {out}")
-            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the reddit, news, search and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
+            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the reddit, news, search, crawl and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
         except Exception as e:
             self.q.put(("error", f"Stopped with an error:\n{e}"))
 

@@ -1,0 +1,50 @@
+name: Correction to a place
+description: Tell us a place on the Decay Atlas is in use again, demolished, rebuilt, still abandoned, or mapped wrong.
+title: "Correction: "
+labels: [correction, needs-review]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. A correction changes the public map only after it is checked against other records (satellite and Street View dates, news, listings, property records). Please say how you know. Do not include anyone's name, phone number or other personal details.
+  - type: input
+    id: place_id
+    attributes:
+      label: Place ID
+      description: Filled in for you when you send a note from the map.
+    validations:
+      required: true
+  - type: input
+    id: place_name
+    attributes:
+      label: Place name
+  - type: input
+    id: coordinates
+    attributes:
+      label: Coordinates
+  - type: input
+    id: status
+    attributes:
+      label: What you found
+      description: "For example: Not abandoned: in use or occupied; Demolished or gone; Rebuilt or reused; Still abandoned or closed; Wrong location or wrong name"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Details and how you know
+      description: What you saw, and when. A link to a news story, listing, permit or dated photo helps the most.
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How did you check?
+      options:
+        - I was there
+        - Recent Street View or satellite imagery
+        - News story, listing or public record (linked above)
+        - Someone told me
+        - Other
+    validations:
+      required: true

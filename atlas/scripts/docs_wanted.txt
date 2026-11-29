@@ -1,0 +1,2 @@
+# folder | address | note        (the harvest app's "Documents" step downloads each one it does not have yet)
+walpack | https://apps.dtic.mil/sti/tr/pdf/ADA144721.pdf | Walpack 1984 cultural resources survey (DTIC; was down for maintenance in November 2026)

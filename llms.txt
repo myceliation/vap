@@ -1,0 +1,23 @@
+# Decay Atlas
+
+> A map of abandoned, closed, ruined, demolished and contaminated places from Maryland to Maine and Quebec to Nova Scotia, with theoretical refuge ratings (analysis only, never permission to enter). Static site on GitHub Pages; data in separate repositories.
+
+Notes for software agents: the full guide to the structure, data format, build order and publishing is AGENTS.md in the source repository. Keep the project's rules: no private owners' names, nothing that targets a private person, no mapping of active weapons storage, ratings stay "analysis only".
+
+## Docs
+
+- [AGENTS.md (structure, data format, build, publishing)](https://github.com/myceliation/vap/blob/main/AGENTS.md)
+- [Source code](https://github.com/myceliation/vap)
+- [License](https://github.com/myceliation/vap/blob/main/LICENSE)
+
+## Data
+
+- [Core data (NJ and nearby): meta.json](https://myceliation.github.io/atlas-data/meta.json)
+- [Region list](https://myceliation.github.io/atlas-data/regions.json)
+- [Downloads, checksums and signatures](https://myceliation.github.io/vap/spores.html)
+
+## Pages
+
+- [Map](https://myceliation.github.io/vap/)
+- [How to check a place](https://myceliation.github.io/vap/guide.html)
+- [Life cycle of a property](https://myceliation.github.io/vap/lifecycle.html)

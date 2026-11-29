@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spores: downloads and offline copies · Decay Atlas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17191c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Decay Atlas">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#121416);--ink:light-dark(#17191c,#ecebe7);--mute:light-dark(#5d5f63,#a3a6ab);--rule:light-dark(#dcd9d1,#2c2f33);--card:light-dark(#ffffff,#1a1d20);--chip:light-dark(#f1efe9,#22262a);--ok:light-dark(#17703a,#5fd68a);--bad:light-dark(#c4262e,#ff5a5f);--link:light-dark(#1d4ed8,#8fb3ff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:46rem;margin:0 auto;padding:2.2rem 1.25rem 4rem}
+a{color:var(--link)}
+h1{font-size:2.1rem;line-height:1.1;margin:.4rem 0 .6rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.25rem;margin:2.6rem 0 .6rem;padding-top:1.2rem;border-top:1px solid var(--rule)}
+h3{font-size:1rem;margin:1.4rem 0 .3rem}
+.lede{color:var(--mute);margin:0 0 1rem}
+.back{font-size:.95rem}
+ol,ul{padding-left:1.3rem}li{margin:.25rem 0}
+code,kbd,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:.86em}
+code{background:var(--chip);padding:.08em .35em;border-radius:4px;word-break:break-all}
+pre{background:var(--chip);padding:.8rem 1rem;border-radius:8px;overflow-x:auto;font-size:.84rem;line-height:1.45}
+table{border-collapse:collapse;width:100%;font-size:.95rem;margin:.6rem 0}
+th,td{text-align:left;padding:.55rem .4rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:.8rem;color:var(--mute);font-weight:700}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hash{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;color:var(--mute);word-break:break-all;display:block;margin-top:.15rem}
+.btn{display:inline-block;font:inherit;font-size:1rem;font-weight:600;padding:.6rem 1rem;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+.note{font-size:.9rem;color:var(--mute)}
+.box{border:1px solid var(--rule);border-radius:10px;padding:1rem 1.1rem;background:var(--card);margin:1rem 0}
+.drop{border:2px dashed var(--rule);border-radius:10px;padding:1.4rem;text-align:center;cursor:pointer}
+.drop.on{border-color:var(--link)}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:640px){.two{grid-template-columns:1fr}h1{font-size:1.75rem}}
+footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:.85rem;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<p class="back"><a href="./">← Back to the map</a></p>
+<h1>Spores</h1>
+<p class="lede">Downloads and offline copies of the Decay Atlas. Each copy holds every place on the map and works with no connection. Street and satellite layers still need one. Copies are rebuilt from the public source code after each update and on the 3rd of every month.</p>
+<p id="relInfo" class="note">Looking up the latest build…</p>
+
+<h2 id="phone">On a phone: add it to the home screen</h2>
+<p>This works on every phone, including iPhones, and needs no download from this page. The map then opens like an app, full screen, from its own icon.</p>
+<div class="two">
+<div class="box"><h3 style="margin-top:0">iPhone and iPad</h3>
+<ol><li>Open <a href="./">the map</a> in Safari.</li>
+<li>Tap the Share button (the square with an arrow).</li>
+<li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+<li>Open Decay Atlas from the new icon and press <strong>Save for offline use</strong> under “Use without internet”.</li></ol>
+<p class="note">On iOS 16.4 and later this also works from Chrome, Edge and Firefox through their Share menus. Save from the home-screen app, not from a Safari tab: Safari can clear a site’s saved data if you go about a week without opening it, and home-screen apps are exempt.</p></div>
+<div class="box"><h3 style="margin-top:0">Android</h3>
+<p id="instRow" hidden><button class="btn" id="inst" type="button">Add to home screen</button></p>
+<ol><li>Open <a href="./">the map</a> in Chrome.</li>
+<li>Tap the ⋮ menu, then <strong>Add to home screen</strong> (or <strong>Install app</strong>).</li>
+<li>Open Decay Atlas from the new icon and press <strong>Save for offline use</strong>.</li></ol>
+<p class="note">Samsung Internet: menu ☰, <strong>Add page to</strong>, <strong>Home screen</strong>. Firefox: ⋮ menu, <strong>Add to Home screen</strong>. For a copy that never depends on the browser, use the Android app below.</p></div>
+</div>
+<p class="note">On a computer, Chrome and Edge show an install icon at the right end of the address bar.</p>
+
+<h2 id="files">Downloads</h2>
+<table id="dl">
+<thead><tr><th>For</th><th>File</th><th>Size</th></tr></thead>
+<tbody>
+<tr data-f="decay-atlas-android.apk"><td><strong>Android</strong><br><span class="note">Android 7 and later</span></td><td><a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-android.apk">decay-atlas-android.apk</a><span class="hash"></span></td><td class="n">–</td></tr>
+<tr data-f="decay-atlas-windows.zip"><td><strong>Windows</strong><br><span class="note">10 and 11</span></td><td><a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-windows.zip">decay-atlas-windows.zip</a><span class="hash"></span></td><td class="n">–</td></tr>
+<tr data-f="decay-atlas-mac.dmg"><td><strong>Mac</strong><br><span class="note">Intel and Apple Silicon</span></td><td><a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-mac.dmg">decay-atlas-mac.dmg</a><span class="hash"></span></td><td class="n">–</td></tr>
+<tr data-f="decay-atlas-linux.tar.gz"><td><strong>Linux</strong><br><span class="note">64-bit Intel/AMD and ARM, including Raspberry Pi 4 and later</span></td><td><a href="https://github.com/myceliation/vap/releases/latest/download/decay-atlas-linux.tar.gz">decay-atlas-linux.tar.gz</a><span class="hash"></span></td><td class="n">–</td></tr>
+<tr data-f="SHA256SUMS"><td>Checksums</td><td><a href="https://github.com/myceliation/vap/releases/latest/download/SHA256SUMS">SHA256SUMS</a> and its signature <a href="https://github.com/myceliation/vap/releases/latest/download/SHA256SUMS.asc">SHA256SUMS.asc</a></td><td class="n">–</td></tr>
+</tbody></table>
+<p class="note">All files: <a href="https://github.com/myceliation/vap/releases/tag/offline">release page</a>. Your own notes on places are kept on your device and are not removed when you install a newer copy over an older one.</p>
+
+<h3>Installing</h3>
+<ul>
+<li><strong>Android:</strong> open the APK on the phone. Android asks you to allow installs from your browser or file manager once. Newer copies install over older ones and keep your notes.</li>
+<li><strong>Windows:</strong> unzip the folder anywhere, including a USB stick, and double-click <code>Decay Atlas.bat</code>. Keep its small window open while you use the map.</li>
+<li><strong>Mac:</strong> open the disk image and drag Decay Atlas to Applications. The app is not registered with Apple, so the first time macOS blocks it. On macOS 15 and later, go to System Settings, Privacy &amp; Security, and choose <strong>Open Anyway</strong>; on older versions, Control-click the app and choose Open. Quit it from the Dock to stop it.</li>
+<li><strong>Linux:</strong> <code>tar -xzf decay-atlas-linux.tar.gz</code>, then run <code>"Decay Atlas/decay-atlas.sh"</code>. Add <code>--shortcut</code> to put it in your applications menu.</li>
+</ul>
+<p class="note">The computer copies run a small web server that answers only on your own computer (<code>localhost</code>), because browsers will not load the map data straight from files. It reads only its own folder and writes nothing.</p>
+
+<h3>Other devices</h3>
+<ul>
+<li><strong>iPhone and iPad:</strong> Apple allows installed apps only through its App Store (and approved stores in the EU), so the home-screen version above is the iPhone version.</li>
+<li><strong>Chromebook:</strong> install the Android app, or install the site from Chrome.</li>
+<li><strong>Any web server or USB drive:</strong> the Windows zip and the Linux archive each hold a plain folder of web files (<code>index.html</code> and <code>data/</code>) that any static web server can serve.</li>
+</ul>
+
+<h2 id="check">Check a download</h2>
+<p>Each file can be checked three ways. Any one of them shows the file is the one built from the public source code and was not changed afterward.</p>
+
+<h3>1. Checksum, in this page</h3>
+<div class="drop" id="drop" tabindex="0" role="button">Choose or drop a downloaded file here to check it.<br><span class="note">The file stays on your device; it is read only to compute its SHA-256 checksum.</span></div>
+<p id="hashOut" aria-live="polite"></p>
+<p class="note">Or by command: Windows PowerShell <code>Get-FileHash decay-atlas-windows.zip</code>; Mac <code>shasum -a 256 decay-atlas-mac.dmg</code>; Linux <code>sha256sum -c SHA256SUMS --ignore-missing</code>.</p>
+
+<h3>2. PGP signature</h3>
+<p>The checksum list is signed with the Decay Atlas release key. Its fingerprint is:</p>
+<pre class="mono">4CF6 2265 67B3 824A 73E9  CDB2 CC59 874B 1061 98ED</pre>
+<pre>gpg --import release-key.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing</pre>
+<p class="note">Get the key from <a href="release-key.asc">this site</a> or from the <a href="https://github.com/myceliation/vap/blob/main/release-key.asc">repository</a>, and check that the fingerprint above matches. On Windows, <a href="https://gpg4win.org/">Gpg4win</a> provides <code>gpg</code>.</p>
+
+<h3>3. GitHub build record</h3>
+<p>Each build is recorded by GitHub, which signs a statement through the public Sigstore log naming the file, the workflow that built it and the exact commit of source code it came from. With the <a href="https://cli.github.com/">GitHub command line tool</a>:</p>
+<pre>gh attestation verify decay-atlas-android.apk --repo myceliation/vap</pre>
+<p class="note">The records are also listed on the repository’s <a href="https://github.com/myceliation/vap/attestations">attestations page</a>.</p>
+
+<h3>The Android app’s signing certificate</h3>
+<p>Every copy of the Android app is signed with the same key, so Android will refuse an update signed by anyone else. The certificate’s SHA-256 fingerprint:</p>
+<pre class="mono">A7:09:EE:45:99:CF:EA:40:22:72:5A:73:99:EE:A7:FB:9C:85:92:30:CB:0B:2F:07:C5:3B:77:97:F9:71:98:FA</pre>
+<p class="note">Check it with <code>apksigner verify --print-certs decay-atlas-android.apk</code>, or on the phone with an app such as AppVerifier.</p>
+
+<h2 id="source">Source code</h2>
+<p>Everything in every download is built from the public repository, <a href="https://github.com/myceliation/vap">github.com/myceliation/vap</a>, by GitHub’s servers, not on a personal computer. To read exactly what runs:</p>
+<ul>
+<li><a href="https://github.com/myceliation/vap/blob/main/.github/workflows/offline.yml">offline.yml</a>: the build steps for every download, the checksums and the signature.</li>
+<li><a href="https://github.com/myceliation/vap/tree/main/atlas/android">atlas/android</a>: the whole Android app (one Java file that shows the map, and its manifest).</li>
+<li><a href="https://github.com/myceliation/vap/tree/main/atlas/publish">atlas/publish</a>: the Windows, Mac and Linux launchers and the local server.</li>
+<li><a href="https://github.com/myceliation/vap/blob/main/index.html">index.html</a>: the map page itself.</li>
+<li><a href="https://github.com/myceliation/vap/blob/main/LICENSE">License</a>.</li>
+</ul>
+<p id="builtFrom" class="note"></p>
+
+<h3>What the copies do and do not do</h3>
+<ul>
+<li>No accounts, no tracking, no analytics, no advertising.</li>
+<li>The Android app asks for location only when you press the location button, to show where you are on the map. It never sends it anywhere.</li>
+<li>When online, the map loads street and satellite tiles from their map servers and the page font from Google Fonts. Links in each place card open other sites in your browser.</li>
+<li>Your notes on places stay on your device unless you choose to send a report.</li>
+</ul>
+
+<footer>Refuge ratings are analysis only, never permission to enter. Many sites are private property or unsafe. This map is a record, not an invitation.</footer>
+</main>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const OFF=location.hostname==='appassets.androidplatform.net'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||location.protocol==='file:';
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// install button where the browser offers one
+let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#instRow').hidden=false});
+$('#inst').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('#instRow').hidden=true};
+// release details: sizes, dates and checksums from GitHub
+const known={};const mb=b=>b>=1e6?(b/1e6).toFixed(1)+' MB':(b/1e3).toFixed(0)+' kB';
+fetch('https://api.github.com/repos/myceliation/vap/releases/tags/offline').then(r=>r.ok?r.json():Promise.reject(r.status)).then(rel=>{
+ const body=rel.body||'';for(const m of body.matchAll(/\b([0-9a-f]{64})\s+\*?(\S+)/g))known[m[2]]=m[1];
+ let newest='';
+ for(const a of rel.assets||[]){if(a.digest&&a.digest.startsWith('sha256:')&&!known[a.name])known[a.name]=a.digest.slice(7);if(a.updated_at>newest&&/^decay-atlas-/.test(a.name))newest=a.updated_at;
+  const tr=document.querySelector(`tr[data-f="${a.name}"]`);if(!tr)continue;tr.querySelector('td.n').textContent=mb(a.size);
+  if(known[a.name])tr.querySelector('.hash').textContent='SHA-256 '+known[a.name]}
+ for(const tr of document.querySelectorAll('tr[data-f]')){const f=tr.dataset.f;if(f!=='SHA256SUMS'&&!(rel.assets||[]).some(a=>a.name===f)){tr.querySelector('td.n').textContent='not built yet';}}
+ const c=body.match(/commit \[([0-9a-f]{7})\]\(([^)]+)\)/);
+ $('#relInfo').textContent=newest?'Latest build: '+new Date(newest).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})+'.':'';
+ if(c)$('#builtFrom').innerHTML='The current downloads were built from commit <a href="'+c[2]+'">'+c[1]+'</a>.';
+}).catch(()=>{$('#relInfo').textContent=OFF?'This is an offline copy. The download list and checksums need a connection.':'Could not reach GitHub for the latest build details. The download links still work.'});
+// checking a file in the page
+const drop=$('#drop'),out=$('#hashOut'),pick=document.createElement('input');pick.type='file';
+async function check(f){if(!f)return;out.textContent='Reading '+f.name+'…';
+ try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const name=Object.keys(known).find(k=>known[k]===h);
+  out.innerHTML='<span class="mono" style="word-break:break-all">'+h+'</span><br>'+(name?'<span class="ok">Matches '+name+' in the current release.</span>':Object.keys(known).length?'<span class="bad">Does not match any file in the current release.</span> If it is an older copy, compare it with that release’s list; otherwise delete it and download again.':'Could not load the release list to compare; compare the value above with SHA256SUMS by eye.')}
+ catch(e){out.textContent='This browser could not read the file ('+e.message+'). Use one of the commands below instead.'}}
+pick.onchange=()=>check(pick.files[0]);
+drop.onclick=()=>pick.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');check(e.dataTransfer.files[0])};
+})();
+</script>
+</body>
+</html>

@@ -18,7 +18,8 @@ def simp(o, tol, nd, minlen=0):
     if isinstance(o, dict): return {k: simp(v, tol, nd, minlen) for k, v in o.items()}
     return o
 def run(name, hi, lo):
-    d = json.load(open(f"site/data/{name}.json"))
+    from polyencode import load as _pload
+    d = _pload(f"site/data/{name}.json")
     full = {k: (v if k in KEEP else simp(v, hi, 5)) for k, v in d.items()}
     coarse = {k: (v if k in KEEP else simp(v, lo, 4, 0.004 if k in ("water", "parks", "rivers") else 0)) for k, v in full.items()}
     json.dump(full, open(f"site/data/{name}.json", "w"), separators=(",", ":"))

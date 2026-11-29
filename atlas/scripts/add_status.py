@@ -15,12 +15,16 @@ for c in NEW_COND:
     if c not in meta["cond"]: meta["cond"].append(c)
 if "cave" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["cave", "Caves and rock shelters"])
 if "wreck" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["wreck", "Ship hulks, wrecks, railcars and junkyards"])
+if "collection" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["collection", "Museums, libraries, archives and collections"])
+if "nightlife" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["nightlife", "Bars, nightclubs, strip clubs and adult venues"])
 for c in meta["cats"]:
     if c[0] == "amuse": c[1] = "Amusement parks, rinks, play centers, gyms and venues"
     if c[0] == "mansion": c[1] = "Mansions, estates and castles"
     if c[0] == "institution": c[1] = "Lodges, clubs and other institutions"
     if c[0] == "civic": c[1] = "Prisons, police, town halls and civic buildings"
 CD = {c: meta["cond"].index(c) for c in meta["cond"]}; CI = {k: i for i, (k, _) in enumerate(meta["cats"])}; SI = {k: i for i, k in enumerate(meta["states"])}
+for _x in S:   # closed bars and clubs marked by add_layers.py move to their own category
+    if _x.pop("_night", 0): _x["c"] = CI["nightlife"]
 REGION = pickle.load(open("raw/region.pkl", "rb")); T = STRtree([c["poly"] for c in REGION])
 def county(lat, lon):
     p = Point(lon, lat)
@@ -52,7 +56,7 @@ if os.path.exists("raw/status.json"):
                      "cd": CD[cd], "lp": 0, "l": lab, "n": r["addr"], "x": {k: v for k, v in {"Record": r["detail"], "Date": r["date"] or None, "City": r["city"]}.items() if v},
                      "src": r["src"]}, r["city"] + " " + r["kind"])
 # Extra classes (fetch_more_classes.py): caves, castles, and closed rinks, play centers, water parks, bowling alleys, gyms, rec centers
-MK = {"bunker": ("military", "Bunker", None), "cave": ("cave", "Cave entrance", "Caves and rock shelters"), "castle": ("mansion", "Castle", None), "rink": ("amuse", "Roller or ice rink", None),
+MK = {"sport": ("recreation", "Former sports ground, golf course, pool or track", None), "unfinished": ("building", "Unfinished building (construction stopped)", None), "tower": ("power", "Disused tower or mast", None), "collection": ("collection", "Museum, library, archive or gallery", None), "nightlife": ("nightlife", "Bar, nightclub, strip club or adult venue", None), "worship": ("church", "Church, chapel, convent or other religious building", None), "camp": ("youth", "Youth, scout or church camp", None), "lodge": ("institution", "Lodge, club or social hall", None), "bunker": ("military", "Bunker", None), "cave": ("cave", "Cave entrance", "Caves and rock shelters"), "castle": ("mansion", "Castle", None), "rink": ("amuse", "Roller or ice rink", None),
       "waterpark": ("amuse", "Water park", None), "play": ("amuse", "Play center, arcade or trampoline park", None), "bowling": ("amuse", "Bowling alley", None),
       "gym": ("amuse", "Gym or health club", None), "rec": ("amuse", "Recreation or community center", None)}
 def more_rec(r):
@@ -128,6 +132,20 @@ if os.path.exists("raw/wrecks.json"):
     for r in json.load(open("raw/wrecks.json")):
         note_or_add(wreck_rules.record(r, CI, SI, CD), "wrecks: " + r["kind"])
 
+
+# New York liquor licenses surrendered with no active license at the address (fetch_liquor.py)
+LQK = {"Cabaret": ("nightlife", "Closed cabaret or nightclub"), "Night Club": ("nightlife", "Closed nightclub"), "Tavern": ("nightlife", "Closed tavern"), "Bottle Club": ("nightlife", "Closed bottle club"),
+      "Restaurant": ("nightlife", "Closed bar or tavern"), "Restaurant Brewer": ("nightlife", "Closed brewpub"), "Club": ("institution", "Closed club (liquor license surrendered)"),
+      "Summer Club": ("institution", "Closed summer club"), "Catering Establishment": ("business", "Closed catering hall"), "Hotel": ("recreation", "Closed hotel bar or hotel"),
+      "Summer Hotel": ("recreation", "Closed summer hotel"), "Summer Hotel Liquor": ("recreation", "Closed summer hotel"), "Golf Club": ("recreation", "Closed golf club"),
+      "Golf Venue": ("recreation", "Closed golf venue"), "Legitimate theatre": ("recreation", "Closed theatre"), "Bowling": ("amuse", "Closed bowling alley")}
+if os.path.exists("raw/liquor/ny_closed.json") and "nightlife" in CI:
+    for r in json.load(open("raw/liquor/ny_closed.json"))["rows"]:
+        cat, lab = next((v for k_, v in LQK.items() if r["type"].startswith(k_)), ("nightlife", "Closed bar or club"))
+        note_or_add({"i": "nysla" + re.sub(r"\W", "", r["id"]), "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI[cat], "s": SI["disused"], "cd": CD["Condition not verified"], "lp": 0,
+             "l": lab, "n": r["name"] or r["addr"], "x": {"License": f"New York {r['type']} license" + (f" first issued {r['first']}" if r["first"] else "") + f", surrendered (listed inactive; expiry date {r['expired']})",
+             "Address": f"{r['addr']}, {r['city']}", "Note": "No license is active at this address now. A surrendered license means the licensee gave it up; the building may hold a business under a new name."},
+             "src": "https://data.ny.gov/d/6dg3-2z7i"}, "NY liquor licenses")
 # WARN notices: only where a notice usually means the whole site closes
 WHOLE = re.compile(r"hotel|motel|inn|resort|restaurant|diner|store|supermarket|grocery|department|mall|retail|shop|hospital|nursing|rehab|care|school|college|theat|cinema|bank|club|casino|plant|factory|warehouse|distribution", re.I)
 if os.path.exists("raw/warn/nj_warn.json"):
@@ -149,19 +167,24 @@ def ncat(t):
                   ("school", r"school|college"), ("church", r"church|synagogue|parish"), ("industry", r"factory|plant|mill|warehouse|industrial"), ("recreation", r"golf|country club|theater|theatre|cinema")):
         if re.search(rx, t): return k
     return "building"
-for NEWS, TAG in (("raw/news/news_hits.json", "news reports"), ("raw/search/sweep_hits.json", "search sweep")):
+for NEWS, TAG in (("raw/news/news_hits.json", "news reports"), ("raw/search/sweep_hits.json", "search sweep"), ("raw/crawl/crawl_hits.json", "link crawl")):
     if not os.path.exists(NEWS): continue
     for r in json.load(open(NEWS))["hits"]:
         st, cd, lab = NK[r["kind"]]; top = r["reports"][0]
         note_or_add({"i": f"news{round(r['lat']*1e5)}_{round(r['lon']*1e5)}", "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI[ncat(" ".join(x["title"] for x in r["reports"]))],
-                     "s": SI[st], "cd": CD[cd], "lp": 0, "l": lab, "n": r["addr"].title().replace(", Nj,", ", NJ").split(",")[0],
+                     "s": SI[st], "cd": CD[cd], "lp": 0, "l": lab, "n": r.get("name") or r["addr"].title().replace(", Nj,", ", NJ").split(",")[0],
                      "x": {"News": "; ".join(f"{x['title']} ({x['site']}, {x['date']})" for x in r["reports"][:3]),
-                           "Note": "Found by matching an address and a status word in the same sentence of a news report. Read the report before relying on it."},
+                           "Note": ("Coordinates written on an explorer or history page found by the link crawl. Read the page before relying on it." if r.get("coords") else "Found by matching an address and a status word in the same sentence of a news report. Read the report before relying on it.")},
                      "src": top["link"]}, TAG)
 CK = next((p for p in ("../atlas/inputs/checked_places.json", "atlas/inputs/checked_places.json") if os.path.exists(p)), None)
 CURATED = json.load(open(CK))["places"] if CK else []
+tree = cKDTree([xy(x["a"], x["o"]) for x in S])  # again, so places added above (schools, news, wrecks) can be matched too
+cur_ids = set()
 for c in CURATED:
-    rec = {"i": "cur" + re.sub(r"\W", "", c["n"])[:24], "a": c["a"], "o": c["o"], "c": CI[c["c"]], "s": SI[c["s"]], "cd": CD[c["cd"]], "lp": 0, "l": c["l"], "n": c["n"],
+    cid = "cur" + re.sub(r"\W", "", c["n"])[:24]
+    while cid in cur_ids: cid += "2"  # two entries whose names start alike
+    cur_ids.add(cid)
+    rec = {"i": cid, "a": c["a"], "o": c["o"], "c": CI[c["c"]], "s": SI[c["s"]], "cd": CD[c["cd"]], "lp": 0, "l": c["l"], "n": c["n"],
            "x": c["x"], "src": c["src"], "cur": 1}
     q = xy(rec["a"], rec["o"]); near = [j for j in tree.query_ball_point(q, 0.08) if re.sub(r"\W", "", S[j].get("n", "").lower())[:8] == re.sub(r"\W", "", c["n"].lower())[:8]]
     if near: S[near[0]].update({k: v for k, v in rec.items() if k not in ("i", "a", "o")}); n["curated (updated)"] += 1

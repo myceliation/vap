@@ -1,0 +1,17 @@
+# made by backtest.py: kinds and counties the automatic sources miss most; search_sweep.py runs these first
+county:Salem County, NJ
+county:Orange County, NY
+county:Cumberland County, NJ
+county:Bucks County, PA
+county:Somerset County, NJ
+county:Cape May County, NJ
+county:Atlantic County, NJ
+county:Gloucester County, NJ
+county:Sussex County, NJ
+county:Monroe County, PA
+county:Morris County, NJ
+county:Montgomery County, PA
+county:Warren County, NJ
+county:Hunterdon County, NJ
+county:Passaic County, NJ
+county:Northampton County, PA

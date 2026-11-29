@@ -37,7 +37,8 @@ for e in uniq("raw/r/streams_*.json"):
 print("water samples", len(wp))
 WT = cKDTree(np.array(wp))
 # lakes and reservoirs from the basemap (polygons, simplified)
-base = json.load(open("site/data/base.json"))
+from polyencode import load as _pload
+base = _pload("site/data/base.json")
 lakes = [Polygon([(xy(a, o)) for a, o in p[0]]) for p in base["water"] if len(p[0]) > 3]
 lakes = [l.buffer(0) for l in lakes]
 LT = STRtree(lakes)

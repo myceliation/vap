@@ -1,9 +1,14 @@
 # Builds the offline copies of the Decay Atlas and attaches them to the "offline" release:
-#   decay-atlas-windows.zip  - the whole site and map data with a double-click launcher
-#   decay-atlas-android.apk  - the same, packed into an Android app (installed by hand)
+#   decay-atlas-android.apk     Android app (installed by hand)
+#   decay-atlas-windows.zip     Windows: unzip, double-click Decay Atlas.bat
+#   decay-atlas-mac.dmg         Mac app (Intel and Apple Silicon)
+#   decay-atlas-linux.tar.gz    Linux, 64-bit Intel/AMD and ARM
+#   SHA256SUMS, SHA256SUMS.asc  checksums of every file, and their PGP signature (key: release-key.asc)
+# Each file also gets a GitHub build record (artifact attestation, signed through Sigstore) tying it to this workflow
+# and the commit it was built from:  gh attestation verify <file> --repo myceliation/vap
+# The "offline" tag is moved to the commit each build came from, so the release's source-code download matches.
 # Runs when the push script asks for it (after each publish), on the 3rd of each month, and on demand.
-# The app is signed with the key in the ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASS secrets, so new builds
-# install over old ones. Download links: https://github.com/myceliation/vap/releases/latest
+# Secrets: ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS (app signing), RELEASE_GPG_KEY / RELEASE_GPG_PASS (checksums).
 name: Offline copies
 on:
   workflow_dispatch:
@@ -11,6 +16,8 @@ on:
     - cron: "40 7 3 * *"
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 concurrency:
   group: offline
   cancel-in-progress: true
@@ -21,15 +28,33 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: atlas/publish/serve/go.mod, cache: false }
       - name: Gather the site and all map data
         run: bash atlas/publish/assemble_offline.sh "$RUNNER_TEMP/www"
+      - name: Local server program (Linux and Mac)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/out"
+          cd atlas/publish/serve
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/bin/atlas-serve-${t%/*}-${t#*/}" .
+          done
+          ls -la "$RUNNER_TEMP/bin"
       - name: Windows zip
         run: |
           mkdir -p "$RUNNER_TEMP/zip/Decay Atlas"
           cp -r "$RUNNER_TEMP/www/." "$RUNNER_TEMP/zip/Decay Atlas/"
           cp atlas/publish/windows/* "$RUNNER_TEMP/zip/Decay Atlas/"
-          cd "$RUNNER_TEMP/zip" && zip -qr "$RUNNER_TEMP/decay-atlas-windows.zip" "Decay Atlas"
-          ls -la "$RUNNER_TEMP/decay-atlas-windows.zip"
+          cd "$RUNNER_TEMP/zip" && zip -qr "$RUNNER_TEMP/out/decay-atlas-windows.zip" "Decay Atlas"
+      - name: Linux tar
+        run: |
+          L="$RUNNER_TEMP/linux/Decay Atlas"; mkdir -p "$L/bin"
+          cp -r "$RUNNER_TEMP/www" "$L/www"
+          cp atlas/publish/linux/decay-atlas.sh atlas/publish/linux/README.txt "$L/"
+          cp "$RUNNER_TEMP/bin/atlas-serve-linux-amd64" "$L/bin/atlas-serve-amd64"
+          cp "$RUNNER_TEMP/bin/atlas-serve-linux-arm64" "$L/bin/atlas-serve-arm64"
+          chmod +x "$L/decay-atlas.sh" "$L"/bin/*
+          tar -C "$RUNNER_TEMP/linux" -czf "$RUNNER_TEMP/out/decay-atlas-linux.tar.gz" "Decay Atlas"
       - name: Android app
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -39,13 +64,106 @@ jobs:
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks.jks"
           export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           ls "$ANDROID_HOME/platforms" | grep -q android-3 || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
-          bash atlas/android/build_apk.sh "$RUNNER_TEMP/www" "$RUNNER_TEMP/decay-atlas-android.apk" "$RUNNER_TEMP/ks.jks" "$KS_PASS"
+          bash atlas/android/build_apk.sh "$RUNNER_TEMP/www" "$RUNNER_TEMP/out/decay-atlas-android.apk" "$RUNNER_TEMP/ks.jks" "$KS_PASS"
           rm -f "$RUNNER_TEMP/ks.jks"
+      - name: Hand the Mac job its files
+        run: tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/mac-input.tgz" www bin/atlas-serve-darwin-amd64 bin/atlas-serve-darwin-arm64
+      - uses: actions/upload-artifact@v4
+        with: { name: files, path: "${{ runner.temp }}/out/*", retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-input, path: "${{ runner.temp }}/mac-input.tgz", retention-days: 1 }
+
+  mac:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-input, path: "${{ runner.temp }}" }
+      - name: Build the Mac app and disk image
+        run: |
+          set -e
+          T="$RUNNER_TEMP"; tar -C "$T" -xzf "$T/mac-input.tgz"
+          A="$T/dmg/Decay Atlas.app"; mkdir -p "$T/dmg"
+          osacompile -s -o "$A" atlas/publish/mac/launcher.applescript
+          lipo -create -output "$A/Contents/Resources/atlas-serve" "$T/bin/atlas-serve-darwin-amd64" "$T/bin/atlas-serve-darwin-arm64"
+          chmod +x "$A/Contents/Resources/atlas-serve"
+          cp -R "$T/www" "$A/Contents/Resources/www"
+          # app icon from the site icon
+          I="$T/icon.iconset"; mkdir -p "$I"
+          for s in 16 32 128 256 512; do
+            sips -z $s $s "$T/www/icon-512.png" --out "$I/icon_${s}x${s}.png" >/dev/null
+            d=$((s*2)); [ $d -le 512 ] && sips -z $d $d "$T/www/icon-512.png" --out "$I/icon_${s}x${s}@2x.png" >/dev/null || true
+          done
+          iconutil -c icns "$I" -o "$A/Contents/Resources/applet.icns"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.myceliation.decayatlas" "$A/Contents/Info.plist" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string io.github.myceliation.decayatlas" "$A/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $(date -u +%Y.%m.%d)" "$A/Contents/Info.plist" 2>/dev/null || true
+          codesign --force --deep --sign - "$A"
+          codesign --verify --deep "$A"
+          cp atlas/publish/mac/README.txt "$T/dmg/Read me first.txt"
+          ln -s /Applications "$T/dmg/Applications"
+          mkdir -p "$T/out"
+          hdiutil create -volname "Decay Atlas" -srcfolder "$T/dmg" -ov -format UDZO "$T/out/decay-atlas-mac.dmg"
+          ls -la "$T/out"
+      - uses: actions/upload-artifact@v4
+        with: { name: dmg, path: "${{ runner.temp }}/out/decay-atlas-mac.dmg", retention-days: 3 }
+
+  release:
+    needs: [build, mac]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: "${{ runner.temp }}/dl", merge-multiple: true }
+      - name: Checksums and signature
+        env:
+          GPG_KEY: ${{ secrets.RELEASE_GPG_KEY }}
+          GPG_PASS: ${{ secrets.RELEASE_GPG_PASS }}
+        run: |
+          set -e
+          O="$RUNNER_TEMP/out"; mkdir -p "$O"; cp "$RUNNER_TEMP"/dl/decay-atlas-* "$O/"; cp release-key.asc "$O/"
+          cd "$O"; sha256sum decay-atlas-* release-key.asc > SHA256SUMS; cat SHA256SUMS
+          if [ -n "$GPG_KEY" ]; then
+            export GNUPGHOME="$(mktemp -d)"; chmod 700 "$GNUPGHOME"
+            echo "$GPG_KEY" | gpg --batch --import
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASS" --armor --detach-sign -o SHA256SUMS.asc SHA256SUMS
+            gpg --batch --import release-key.asc; gpg --verify SHA256SUMS.asc SHA256SUMS
+            rm -rf "$GNUPGHOME"
+          else echo "No RELEASE_GPG_KEY secret; skipping the PGP signature."; fi
+      - name: GitHub build record
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/out/decay-atlas-*
+            ${{ runner.temp }}/out/SHA256SUMS
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
+          MAC: ${{ needs.mac.result }}
         run: |
-          NOTES="Offline copies of the Decay Atlas, built $(date -u +%Y-%m-%d). Windows: unzip and double-click Decay Atlas.bat. Android: open the APK on the phone and allow installing from your browser or file manager. Refuge ratings are analysis only, never permission to enter."
-          gh release view offline >/dev/null 2>&1 || gh release create offline --title "Decay Atlas offline copies" --notes "$NOTES"
-          gh release edit offline --notes "$NOTES"
-          for f in "$RUNNER_TEMP/decay-atlas-windows.zip" "$RUNNER_TEMP/decay-atlas-android.apk"; do [ -f "$f" ] && gh release upload offline "$f" --clobber; done
+          set -e
+          O="$RUNNER_TEMP/out"; N="$RUNNER_TEMP/notes.md"; S="${GITHUB_SHA:0:7}"
+          {
+            echo "Offline copies of the Decay Atlas, built $(date -u +%Y-%m-%d) from commit [$S](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) by [this run](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo
+            echo "How to install each one, and how to check them: https://myceliation.github.io/vap/spores.html"
+            [ "$MAC" != "success" ] && echo && echo "The Mac build failed this time; there is no Mac file in this release; it returns with the next build."
+            echo
+            echo "SHA-256 checksums:"
+            echo '```'; cat "$O/SHA256SUMS"; echo '```'
+            echo
+            echo "Check a file: \`sha256sum -c SHA256SUMS --ignore-missing\` (Linux), \`shasum -a 256 <file>\` (Mac), \`Get-FileHash <file>\` (Windows PowerShell)."
+            echo "PGP: \`gpg --import release-key.asc && gpg --verify SHA256SUMS.asc SHA256SUMS\`. Key fingerprint: 4CF6 2265 67B3 824A 73E9 CDB2 CC59 874B 1061 98ED."
+            echo "Build record: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`."
+            echo "Android signing certificate SHA-256: A7:09:EE:45:99:CF:EA:40:22:72:5A:73:99:EE:A7:FB:9C:85:92:30:CB:0B:2F:07:C5:3B:77:97:F9:71:98:FA."
+            echo
+            echo "Refuge ratings are analysis only, never permission to enter."
+          } > "$N"
+          git tag -f offline "$GITHUB_SHA" && git push -f origin refs/tags/offline
+          gh release view offline >/dev/null 2>&1 || gh release create offline --title "Decay Atlas offline copies" --notes-file "$N" --verify-tag
+          gh release edit offline --notes-file "$N"
+          # an old Mac file would not match the new checksum list, so take it down when the Mac build failed
+          [ "$MAC" != "success" ] && gh release delete-asset offline decay-atlas-mac.dmg -y 2>/dev/null || true
+          gh release upload offline "$O"/* --clobber

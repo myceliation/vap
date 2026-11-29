@@ -1,4 +1,4 @@
-"""Closed public schools and closed hospitals in the US part of the map.
+"""Closed public schools, closed hospitals and closed nursing homes in the US part of the map.
 
 Schools: NCES Common Core of Data school directory, through the Urban Institute Education Data API (no key).
   Every school reported as closed (status 2) or inactive (status 6) in any year from 1998 on, with NCES coordinates.
@@ -103,4 +103,48 @@ if os.path.exists(P):
                              "Reason": TERM.get(x["PGM_TRMNTN_CD"], x["PGM_TRMNTN_CD"]), "Address": f"{x['ST_ADR'].title()}, {x['CITY_NAME'].title()}, {x['STATE_CD']}"},
                     "link": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities"}); nh += 1
     print("closed hospitals kept", nh, "of", len(gone), "terminated addresses", flush=True)
+# ---- nursing homes: CMS Provider of Services file (iQIES), provider type 20 = skilled nursing and nursing facilities.
+# A nursing home whose Medicare/Medicaid certification ended is kept unless any certified provider is active at the
+# same address (homes often change owner and number but stay open). Group homes (type 8) are left out: they are homes.
+P2 = "raw/cms/pos_iqies.csv"
+try:
+    cat = json.load(urllib.request.urlopen(urllib.request.Request("https://data.cms.gov/data.json", headers=UA), timeout=120))
+    ds = [d for d in cat["dataset"] if d["title"].startswith("Provider of Services File - Internet Quality Improvement")]
+    url = [x["downloadURL"] for x in sorted(ds, key=lambda d: d["title"])[-1]["distribution"] if x.get("mediaType") == "text/csv"][0]
+    os.makedirs("raw/cms", exist_ok=True); urllib.request.urlretrieve(url, P2)
+except Exception as e:
+    print("CMS iQIES download failed, using the last copy:", e)
+if os.path.exists(P2):
+    R = [x for x in csv.DictReader(open(P2, encoding="latin-1")) if x["state_cd"] in ST]
+    act = {(norm(x["st_adr"]), x["city_name"].upper()) for x in R if x["pgm_trmntn_cd"].strip() == "00"}
+    seen = {}
+    for x in R:
+        if x["prvdr_type_id"] != "20" or x["pgm_trmntn_cd"].strip() == "00": continue
+        k = (norm(x["st_adr"]), x["city_name"].upper())
+        if k in act: continue
+        if k not in seen or x["trmntn_exprtn_dt"] > seen[k]["trmntn_exprtn_dt"]: seen[k] = x
+    gone = list(seen.values())
+    buf = io.StringIO(); w = csv.writer(buf)
+    for i, x in enumerate(gone): w.writerow([i, x["st_adr"], x["city_name"], x["state_cd"], x["zip_cd"][:5]])
+    bd = "----atlas"; data = (f"--{bd}\r\nContent-Disposition: form-data; name=\"benchmark\"\r\n\r\nPublic_AR_Current\r\n"
+                              f"--{bd}\r\nContent-Disposition: form-data; name=\"addressFile\"; filename=\"a.csv\"\r\nContent-Type: text/csv\r\n\r\n").encode() + buf.getvalue().encode() + f"\r\n--{bd}--\r\n".encode()
+    geo = {}
+    try:
+        txt = urllib.request.urlopen(urllib.request.Request("https://geocoding.geo.census.gov/geocoder/locations/addressbatch", data=data,
+                                     headers={**UA, "Content-Type": f"multipart/form-data; boundary={bd}"}), timeout=600).read().decode("latin-1")
+        for row in csv.reader(io.StringIO(txt)):
+            if len(row) > 5 and row[2] == "Match":
+                lon, lat = map(float, row[5].split(",")); geo[int(row[0])] = (lat, lon)
+    except Exception as e:
+        print("nursing homes: geocoding failed:", e)
+    nn = 0
+    for i, x in enumerate(gone):
+        if i not in geo: continue
+        dt = x["trmntn_exprtn_dt"]
+        out.append({"src": "cms", "id": "cms" + x["prvdr_num"], "lat": round(geo[i][0], 6), "lon": round(geo[i][1], 6), "kind": "nursing home",
+                    "name": x["fac_name"].title(), "life": "closed",
+                    "tags": {"Type": "nursing home", "Medicare certification ended": f"{dt[:4]}-{dt[4:6]}-{dt[6:8]}" if len(dt) == 8 else dt,
+                             "Beds": x.get("bed_cnt", "").strip(), "Address": f"{x['st_adr'].title()}, {x['city_name'].title()}, {x['state_cd']}"},
+                    "link": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-internet-quality-improvement-and-evaluation-system"}); nn += 1
+    print("closed nursing homes kept", nn, "of", len(gone), "ended certifications", flush=True)
 json.dump(out, open("raw/facilities.json", "w"))

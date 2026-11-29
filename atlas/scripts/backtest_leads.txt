@@ -1,0 +1,246 @@
+# name|town|state of explorer-list places the automatic sources missed; search_sweep.py searches each by name
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Morris County|NJ
+Unnamed spot on an explorer list|Mercer County|NJ
+Unnamed spot on an explorer list|Middlesex County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Camden County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+The Apex|Bergen County|NJ
+Unnamed spot on an explorer list|Union County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Philadelphia County|PA
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Regal Cross Keys|Gloucester County|NJ
+Citizens ATM|Hunterdon County|NJ
+Parking lot|Morris County|NJ
+Unnamed spot on an explorer list|Montgomery County|PA
+Unnamed spot on an explorer list|Gloucester County|NJ
+Unnamed spot on an explorer list|Camden County|NJ
+Finderne|Somerset County|NJ
+Able Medical Transportation|Somerset County|NJ
+Unnamed spot on an explorer list|Monmouth County|NJ
+Unnamed spot on an explorer list|Montgomery County|PA
+Unnamed spot on an explorer list|Passaic County|NJ
+Unnamed spot on an explorer list|Burlington County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Sussex County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Philadelphia County|PA
+Unnamed spot on an explorer list|Cumberland County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Camden County|NJ
+Unnamed spot on an explorer list|Camden County|NJ
+Unnamed spot on an explorer list|Warren County|NJ
+Unnamed spot on an explorer list|Philadelphia County|PA
+Fort Monmouth|Monmouth County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Warwick|Orange County|NY
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Philadelphia County|PA
+Unnamed spot on an explorer list|Burlington County|NJ
+Unnamed spot on an explorer list|Mercer County|NJ
+Graffiti Pier|Philadelphia County|PA
+New York University Environmental Library|Orange County|NY
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Passaic County|NJ
+Unnamed spot on an explorer list|Northampton County|PA
+Unnamed spot on an explorer list|Northampton County|PA
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Middlesex County|NJ
+Unnamed spot on an explorer list|Middlesex County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Ocean County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Warren County|NJ
+Unnamed spot on an explorer list|Mercer County|NJ
+Westpark Apartments|Philadelphia County|PA
+Unnamed spot on an explorer list|Bucks County|PA
+Fedway Associates, Inc.|Somerset County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Mercer County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Burlington County|NJ
+Unnamed spot on an explorer list|Warren County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Mercer County|NJ
+Unnamed spot on an explorer list|Morris County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Somerset County|NJ
+Unnamed spot on an explorer list|Bucks County|PA
+Unnamed spot on an explorer list|Middlesex County|NJ
+Unnamed spot on an explorer list|Queens County|NY
+Unnamed spot on an explorer list|Bucks County|PA
+Near 625 N West End Blvd|Bucks County|PA
+Near Springfield Township|Bucks County|PA
+Near Tobyhanna Township|Monroe County|PA
+Near Tunkhannock Township|Monroe County|PA
+Deliverence Evangelistic Center|Essex County|NJ
+Near Monroe County|Monroe County|PA
+Near Springfield Township|Bucks County|PA
+Near 1 N Pavilion Ave|Burlington County|NJ
+Near Southampton|Bucks County|PA
+Near 146 Bristol Oxford Valley Rd|Bucks County|PA
+Near New Hope|Bucks County|PA
+Near Burlington County|Burlington County|NJ
+Near 1031 W Commodore Blvd|Ocean County|NJ
+Historic Atlantic City Race Course|Atlantic County|NJ
+Orange Memorial Hospital|Essex County|NJ
+Near 07675 New Jersey|Bergen County|NJ
+Nicholson's Farm Supplies|Gloucester County|NJ
+Near Buckingham Township|Bucks County|PA
+Near Egg Harbor Township|Atlantic County|NJ
+Near Egg Harbor Township|Atlantic County|NJ
+Near Monmouth Junction|Middlesex County|NJ
+Unnamed spot on an explorer list|Ocean County|NJ
+Unnamed spot on an explorer list|Ocean County|NJ
+Unnamed spot on an explorer list|Burlington County|NJ
+Near Delaware Township|Hunterdon County|NJ
+Near 496 W Germantown Pike|Montgomery County|PA
+Near Montgomery County|Montgomery County|PA
+Near Tinicum Township|Bucks County|PA
+Near Montgomery|Somerset County|NJ
+Near Hillsborough|Somerset County|NJ
+Near Neshanic Station|Somerset County|NJ
+Near 500 Blackpoint Rd|Somerset County|NJ
+Near 30 Wertsville Rd|Somerset County|NJ
+Near 39 Cherry Valley Rd|Somerset County|NJ
+Near 130 Cookstown New Egypt Rd|Burlington County|NJ
+Near Estell Manor|Atlantic County|NJ
+Near Delaware Township|Hunterdon County|NJ
+Near Dickinson Ln|Essex County|NJ
+Children's Psychiatric Center Rd|Rockland County|NY
+West Orange|Essex County|NJ
+Near 110 Woodfern Rd|Somerset County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Near Hiltonia|Mercer County|NJ
+Near Hiltonia|Mercer County|NJ
+Near 921 US-202|Somerset County|NJ
+Lambertville Grafitti Train|Hunterdon County|NJ
+Near 2919-2801 River Rd|Bucks County|PA
+Delaware Township|Hunterdon County|NJ
+Near 3604 York Rd|Bucks County|PA
+Near Upper Makefield Township|Bucks County|PA
+Near Raritan Township|Hunterdon County|NJ
+Near Tinicum Township|Bucks County|PA
+Cape May Court House|Cape May County|NJ
+WMGM-TV Channel 40 Transmitter|Cape May County|NJ
+High Tor State Park Pool|Rockland County|NY
+Near Rockleigh|Bergen County|NJ
+Near Walpack Township|Sussex County|NJ
+Haskell|Mercer County|NJ
+Treasure Island|Hunterdon County|NJ
+Merck Kenilworth|Union County|NJ
+THE EMPIRE|Morris County|NJ
+Unnamed spot on an explorer list|Sussex County|NJ
+Unnamed spot on an explorer list|Sussex County|NJ
+Unnamed spot on an explorer list|Sussex County|NJ
+Sussex|Sussex County|NJ
+John Michael Farm|Monroe County|PA
+Unnamed spot on an explorer list|Middlesex County|NJ
+West Windsor Golf Center|Mercer County|NJ
+The Pond Store, LLC|Burlington County|NJ
+Unnamed spot on an explorer list|Monmouth County|NJ
+Unnamed spot on an explorer list|Monmouth County|NJ
+Unnamed spot on an explorer list|Monmouth County|NJ
+Unnamed spot on an explorer list|Burlington County|NJ
+Unnamed spot on an explorer list|Warren County|NJ
+Unnamed spot on an explorer list|Sussex County|NJ
+Unnamed spot on an explorer list|Morris County|NJ
+Unnamed spot on an explorer list|Sussex County|NJ
+Unnamed spot on an explorer list|Pike County|PA
+Unnamed spot on an explorer list|Chester County|PA
+Unnamed spot on an explorer list|New Castle County|DE
+Unnamed spot on an explorer list|Cumberland County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+ChristianaCare Evergreen Center|New Castle County|DE
+Unnamed spot on an explorer list|Mercer County|NJ
+Unnamed spot on an explorer list|Hunterdon County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Cape May County|NJ
+Unnamed spot on an explorer list|Atlantic County|NJ

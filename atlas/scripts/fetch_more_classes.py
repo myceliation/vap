@@ -1,6 +1,7 @@
 """Extra building classes for the whole map area (NJ core and the Northeast regions):
 caves and rock shelters, castles, roller and ice rinks, indoor play centers and trampoline parks, water parks,
-arcades and family fun centers, recreation centers, gyms and health clubs, bowling alleys.
+arcades and family fun centers, recreation centers, gyms and health clubs, bowling alleys, and (since November 2026)
+closed summer, scout and church camps and closed lodges, clubs and social halls (hunting, fraternal, veterans, ethnic).
 
 Sources
   - OpenStreetMap through Overpass, in 2-degree tiles. Caves (natural=cave_entrance) and castles (historic=castle,
@@ -13,13 +14,22 @@ EP = "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
 UA = {"User-Agent": "decay-atlas/1.0 (https://myceliation.github.io/vap/)"}
 S0, W0, N0, E0 = 37.8, -80.6, 52.0, -59.5   # Maryland to Labrador
 LIFE = "disused|abandoned|demolished|was|razed|ruins"
-REC = "ice_rink|water_park|trampoline_park|amusement_arcade|bowling_alley|sports_centre|fitness_centre|indoor_play|playground|miniature_golf|adult_gaming_centre|sports_hall"
+REC = "ice_rink|water_park|trampoline_park|amusement_arcade|bowling_alley|sports_centre|fitness_centre|indoor_play|playground|miniature_golf|adult_gaming_centre|sports_hall|golf_course|stadium|track|horse_riding|swimming_pool|pitch|marina|racetrack"
+NL = "bar|pub|nightclub|stripclub|biergarten|casino|swingerclub|love_hotel|brothel|music_venue|dancing_school"  # nightlife and adult venues
 LK = ("disused", "abandoned", "demolished", "was")
 def Q(b):
     parts = ['nwr["natural"="cave_entrance"]', 'nwr["historic"="castle"]', 'nwr["building"="castle"]']
     for k in LK:
-        parts += [f'nwr["{k}:leisure"~"^({REC})$"]', f'nwr["{k}:amenity"~"^(community_centre|gym)$"]', f'nwr["{k}:shop"="fitness"]']
-    parts += [f'nwr["leisure"~"^({REC})$"]["disused"="yes"]', f'nwr["leisure"~"^({REC})$"]["abandoned"="yes"]', 'nwr["amenity"="community_centre"]["disused"="yes"]']
+        parts += [f'nwr["{k}:leisure"~"^({REC}|summer_camp)$"]', f'nwr["{k}:amenity"~"^(community_centre|gym|social_centre)$"]', f'nwr["{k}:shop"="fitness"]',
+                  f'nwr["{k}:club"]', f'nwr["{k}:tourism"~"^(camp_site|wilderness_hut|alpine_hut|museum|gallery)$"]',
+                  f'nwr["{k}:amenity"~"^(library|arts_centre|archive|place_of_worship|monastery)$"]', f'nwr["{k}:amenity"~"^({NL})$"]', f'nwr["{k}:shop"="erotic"]', f'nwr["{k}:building"~"^(church|chapel|cathedral|monastery|convent|temple|synagogue|mosque|museum|library)$"]']
+    parts += [f'nwr["leisure"~"^({REC}|summer_camp)$"]["disused"="yes"]', f'nwr["leisure"~"^({REC}|summer_camp)$"]["abandoned"="yes"]', 'nwr["amenity"="community_centre"]["disused"="yes"]',
+              'nwr["club"]["disused"="yes"]', 'nwr["club"]["abandoned"="yes"]', 'nwr["amenity"="social_centre"]["disused"="yes"]',
+              'nwr["building"~"^(construction|unfinished)$"]["abandoned"="yes"]', f'nwr["amenity"~"^({NL})$"]["disused"="yes"]', f'nwr["amenity"~"^({NL})$"]["abandoned"="yes"]',
+              'nwr["shop"="erotic"]["disused"="yes"]',
+              'nwr["man_made"~"^(mast|tower|communications_tower)$"]["disused"="yes"]', 'nwr["man_made"~"^(mast|tower|communications_tower)$"]["abandoned"="yes"]',
+              'nwr["tourism"~"^(museum|gallery)$"]["disused"="yes"]', 'nwr["amenity"~"^(library|arts_centre|place_of_worship|monastery)$"]["disused"="yes"]',
+              'nwr["amenity"~"^(library|arts_centre|place_of_worship|monastery)$"]["abandoned"="yes"]', 'nwr["building"~"^(church|chapel|cathedral|monastery|convent)$"]["abandoned"="yes"]']
     return "[out:json][timeout:180];(" + "".join(f"{x}({b});" for x in parts) + ");out center tags;"
 
 
@@ -35,7 +45,10 @@ def overpass(b):
 
 def kind_of(t):
     v = " ".join(f"{k}={x}" for k, x in t.items()).lower()
-    for k, rx in (("cave", "cave_entrance"), ("castle", "castle"), ("rink", "ice_rink|skating"), ("waterpark", "water_park"),
+    for k, rx in (("sport", "golf_course|stadium|track|horse_riding|swimming_pool|pitch|marina|racetrack|sports_centre|ice_rink"),
+                  ("unfinished", "building=construction|unfinished"), ("nightlife", "amenity=(bar|pub|nightclub|stripclub|biergarten|casino|swingerclub|love_hotel|brothel|music_venue)|shop=erotic"), ("tower", "mast|communications_tower|man_made=tower"),
+                  ("collection", "museum|gallery|library|arts_centre|archive"), ("worship", "place_of_worship|monastery|church|chapel|cathedral|convent|synagogue|temple|mosque"),
+                  ("camp", "summer_camp|camp_site|wilderness_hut|alpine_hut|club=scout"), ("lodge", "club=|social_centre|freemasonry|veterans"), ("cave", "cave_entrance"), ("castle", "castle"), ("rink", "ice_rink|skating"), ("waterpark", "water_park"),
                   ("play", "trampoline|indoor_play|playground|amusement_arcade|miniature_golf|adult_gaming"), ("bowling", "bowling"),
                   ("gym", "fitness|gym|=sports\b"), ("rec", "community_centre|sports_centre|sports_hall|stadium")):
         if __import__("re").search(rx, v): return k

@@ -5,7 +5,8 @@ import json, math, os
 from shapely.geometry import Polygon, LineString, box, MultiPolygon, MultiLineString, GeometryCollection
 from shapely.validation import make_valid
 
-B = json.load(open("site/data/base.json")); LN = json.load(open("site/data/lines.json"))
+from polyencode import load as _pload
+B = _pload("site/data/base.json"); LN = _pload("site/data/lines.json")
 f = B["frame"]; la0, lo0, la1, lo1 = math.floor(f[0]), math.floor(f[1]), math.floor(f[2]), math.floor(f[3])
 POLY = ("land", "water", "parks"); LINE = ("rivers", "motorway", "trunk", "counties", "states")
 def polys(g):

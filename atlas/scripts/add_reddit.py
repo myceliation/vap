@@ -208,8 +208,32 @@ for p in posts:
         new.append((p, name, st, c.y, c.x, typ, county)); stats["new town-level report"] += 1
     if not done and (len(towns) != 1 or not typ): stats["no usable clue"] += 1
 
+# What posts and comments say about a place's state, dated by the post ("as of"). Descriptive only; the same words
+# a visitor can tag on the map. Negated or hypothetical mentions are not read separately, so the label says "mentioned".
+STATE_WORDS = [("demolished", r"\b(demolished|torn down|tore (it|them) down|razed|bulldoz|knocked down|gone now|no longer there)"),
+               ("demolition under way", r"\b(being demolished|demolition (has )?start|demo crew|tearing (it )?down)"),
+               ("burned", r"\b(burn(ed|t) down|fire gutted|arson|went up in flames)"),
+               ("reopened or reused", r"\b(reopened|renovat|being restored|turned into|converted (in)?to|new owners? (are|is) fixing)"),
+               ("fenced", r"\bfenc(e|ed|ing)\b"), ("boarded up", r"\bboarded( up)?\b"), ("cameras", r"\b(cameras?|camera system|motion sensor)"),
+               ("security or patrols", r"\b(security guard|security (car|patrol|company)|guard (dog|shack)|patrolled|caretaker)"),
+               ("police contact reported", r"\b(cops|police|state troopers?)\b"), ("posted no trespassing", r"\b(no trespassing|posted)\b"),
+               ("people living there", r"\b(squatters?|homeless|someone (is )?living|people living)"), ("dogs", r"\b(dogs|pit ?bull)\b"),
+               ("unsafe structure", r"\b(floor (gave|collapsed)|roof (caved|collapsed|is gone)|unsafe|structurally)"),
+               ("flooded", r"\b(flooded|under water|standing water)"), ("asbestos", r"\basbestos\b"),
+               ("graffiti", r"\bgraffiti|tagged up\b"), ("scrapped", r"\b(scrappers?|stripped|copper (is )?gone|copper thieves)")]
+STATE_RX = [(k, re.compile(rx, re.I)) for k, rx in STATE_WORDS]
+def state_of(posts):
+    found, newest = [], ""
+    for q in posts:
+        t = (q.get("title", "") + " " + ctx.get(q["id"], ""))
+        for k, rx in STATE_RX:
+            if k not in found and rx.search(t): found.append(k); newest = max(newest, q["created"])
+    return found, newest
+
 for (fi, si), ps in hits.items():
     s = data[fi]["sites"][si]; ps = sorted({q["id"]: q for q in ps}.values(), key=lambda q: q["created"], reverse=True)
+    sw, asof = state_of(ps)
+    if sw: s.setdefault("x", {})["Reddit: state mentioned"] = f"As of {asof[:7]}: " + ", ".join(sw) + " (words used in the post or its comments; check before relying on it)"
     s.setdefault("x", {})["Reddit posts"] = "; ".join(f"{q['title'][:120]} (r/{q['subreddit']}, {q['created']}) {q['permalink']}" for q in ps[:3]) + \
                                              (f"; and {len(ps) - 3} more" if len(ps) > 3 else "")
 # new places go to the file whose counties cover the point (first file whose county list has the state)

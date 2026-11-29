@@ -1,0 +1,14 @@
+# Starting pages for link_crawl.py, one per line. The crawler obeys each site's robots.txt and stops if a site refuses.
+# Explorer blogs and collections
+https://antiquityechoes.blogspot.com/p/locations-archive_3.html
+https://forgottennj.com/
+https://www.opacity.us/
+https://www.abandonedrails.com/
+# Long-running regional forums and message boards (hyperlocal knowledge that never moved to social media)
+https://forums.njpinebarrens.com/
+https://www.njpinebarrens.com/
+https://www.uer.ca/forum_index.asp
+# Pine Barrens maps by Boyd (site and his GPS File Depot collection)
+https://boydsmaps.com/
+https://boydsmaps.com/pines/
+https://www.gpsfiledepot.com/maps/byuser/282/

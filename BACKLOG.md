@@ -171,3 +171,7 @@ Saved for when the PC is set up again.
 ## Publishing
 
 This session could read but not push to myceliation/vap. Copy the changed files into Documents\vap and run "Publish VAP map" (push_to_github.bat).
+
+## 28 Nov 2026 (later)
+Done: spores.html downloads page (Android, Windows, Mac .dmg, Linux .tar.gz; SHA256SUMS, PGP signature, GitHub attestations, APK certificate fingerprint, in-page checksum check); home-screen steps; phone fixes (notch/status bar, card above map controls, list kept while looking, fly to place above the card); colour dots by any field; solo-tap chips with "All"; skins and dot size; notes on places (kept through updates, export/import) and correction reports (GitHub issue form, review workflow, owner-approved only, fetch_reports.py); route tool (tap points, Google Maps directions link, GPX/KML/GeoJSON); lifecycle.html; camps/lodges/clubs/field-station classes (search_classes.txt 141 classes; Overpass rules); Foursquare closed places fetcher (needs free HF token in data/raw/_keys/hf_token.txt); link_crawl.py + add_writeups.py; Walpack center, Denbo-Crichton, Puff Puff Paws, Camp Turrell fixed; AGENTS.md + llms.txt.
+Open: VAP lists — 193 towns answered with attachments that were never saved/parsed (~270 Gmail threads). Run Google Takeout (Mail, MBOX) then atlas/scripts/vap_mail_extract.py, then parse into data/properties.csv and rebuild. Rerun fetch_more_classes.py for camps/lodges. Confirm license wording (VPL). Run the link crawl.

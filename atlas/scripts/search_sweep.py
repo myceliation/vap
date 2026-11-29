@@ -30,7 +30,7 @@ import argparse, csv, json, os, random, re, sys, time, urllib.parse, urllib.requ
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import news_scan as ns
 
-CLASSES = ns.CLASS_WORDS
+CLASSES = ns.CLASSES  # (tier, label, words) from search_classes.txt
 STATUS = '("abandoned" OR "permanently closed" OR "shuttered" OR "vacant" OR "demolished")'
 SKIP_HOSTS = re.compile(r"facebook\.|instagram\.|tiktok\.|twitter\.|x\.com|pinterest\.|youtube\.|linkedin\.|reddit\.|discord\.|yelp\.|tripadvisor\.|zillow\.|realtor\.com|redfin\.")
 STATE_NAMES = {"NJ": "New Jersey", "NY": "New York", "PA": "Pennsylvania", "DE": "Delaware", "MD": "Maryland", "DC": "District of Columbia", "CT": "Connecticut",
@@ -40,6 +40,7 @@ STATE_NAMES = {"NJ": "New Jersey", "NY": "New York", "PA": "Pennsylvania", "DE":
 
 URBEX_SITES = [["urbexology.com", "uer.ca", "opacity.us", "abandonedamerica.us"], ["atlasobscura.com", "weirdnj.com", "sometimes-interesting.com", "abandonedonline.net"]]
 COUNTY_FAMILIES = [  # (label, query with {place}); run once per county
+    ("old forums", '(forum OR "message board" OR viewtopic OR showthread OR phpBB OR vBulletin OR XenForo) (abandoned OR ruins OR "ghost town" OR "lost town" OR "old foundation") {place}'),
     ("sheriff or tax sale", '("sheriff sale" OR "tax sale" OR "tax foreclosure") (property OR house OR building) {place}'),
     ("condemned", '("condemned" OR "unsafe structure" OR "unfit for occupancy") building {place}'),
     ("seized or forfeited", '("forfeited" OR "seized" OR "forfeiture") ("real property" OR mansion OR estate OR house) {place}'),
@@ -108,7 +109,7 @@ def run(out, backend="ddgs", engines="auto", searxng="http://localhost:8888", st
     os.makedirs(out, exist_ok=True)
     counties = json.load(open(os.path.join(HERE, "counties.json")))
     if states: counties = [c for c in counties if c[1] in states]
-    cls = classes or CLASSES
+    cls = [c for c in CLASSES if not classes or c[1] in classes]
     prog_p, res_p = os.path.join(out, "search_progress.json"), os.path.join(out, "search_results.csv")
     done = set(json.load(open(prog_p))) if os.path.exists(prog_p) else set()
     new_file = not os.path.exists(res_p)
@@ -116,20 +117,37 @@ def run(out, backend="ddgs", engines="auto", searxng="http://localhost:8888", st
         todo = []
         for cn, st in counties:
             place = f'"{cn}"' if st in ("QC", "NB", "NS", "PE") else f'"{cn}" {STATE_NAMES.get(st, st)}'
-            for c in cls: todo.append((f"{c}|{cn}|{st}", f'{STATUS} "{c}" {place}', c, cn, st))
+            for tier, lab, words in cls:
+                q = f'{STATUS} (' + " OR ".join(f'"{w}"' for w in words[:8]) + f') {place}'  # engines cut very long queries; 8 words is safe
+                todo.append((f"{lab}|{cn}|{st}", q, lab, cn, st, tier))
             for lab, q in COUNTY_FAMILIES + (NJ_ONLY if st == "NJ" else []) + (FRENCH if st in ("QC", "NB") else []):
-                todo.append((f"{lab}|{cn}|{st}", q.format(place=place), lab, cn, st))
+                todo.append((f"{lab}|{cn}|{st}", q.format(place=place), lab, cn, st, 1))
         op = os.path.join(HERE, "news_outlets.json")
         for o in (json.load(open(op)) if os.path.exists(op) else []):
-            if not states or o["state"] in states: todo.append((f"outlet|{o['site']}", OUTLET_Q.format(site=o["site"]), "news outlet", "", o["state"]))
+            if not states or o["state"] in states: todo.append((f"outlet|{o['site']}", OUTLET_Q.format(site=o["site"]), "news outlet", "", o["state"], 1))
+        # leads: museums, historical societies, libraries and other collections whose organisation has ended
+        # (scripts/fetch_lost_collections.py). Each name is searched once for news of a closing, sale or demolition.
+        for lp in (os.path.join(HERE, "collection_leads.txt"), os.path.join(HERE, "backtest_leads.txt")):
+            if not os.path.exists(lp): continue
+            for line in open(lp, encoding="utf-8"):
+                    if line.startswith("#") or line.count("|") < 2: continue
+                    nm, town, st = [x.strip() for x in line.rstrip("\n").split("|")[:3]]
+                    if states and st not in states: continue
+                    q = f'"{nm}" (closed OR closing OR abandoned OR vacant OR demolished OR sold OR dissolved OR "for sale") {town} {STATE_NAMES.get(st, st)}'
+                    todo.append((f"lead|{nm}|{st}", q, "collection lead" if "collection" in lp else "missed explorer-list place", "", st, 2))
         todo = [t for t in todo if t[0] not in done]
+        bp = os.path.join(HERE, "backtest_boost.txt")  # kinds and counties the backtest says are missed most
+        boost = {l.strip() for l in open(bp, encoding="utf-8") if l.strip() and not l.startswith("#")} if os.path.exists(bp) else set()
+        if boost:
+            todo = [(k, q, c, cn, st, 0 if (c in boost or f"county:{cn}, {st}" in boost) else tier) for k, q, c, cn, st, tier in todo]
         random.Random(7).shuffle(todo)  # spread the load over engines and places; the order stays the same between runs
+        todo.sort(key=lambda t: t[5])   # tier 1 everywhere first, then tier 2, then tier 3
         log(f"{len(todo)} searches left in this sweep ({len(done)} done before); running up to {limit} now")
         blocks = 0; ran = 0
         with open(res_p, "a", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             if new_file: w.writerow(["query", "class", "county", "state", "title", "link", "snippet"])
-            for key, q, c, cn, st in todo:
+            for key, q, c, cn, st, tier in todo:
                 if stop() or ran >= limit: break
                 try:
                     rows = search_searxng(q, searxng) if backend == "searxng" else search_ddgs(q, engines)

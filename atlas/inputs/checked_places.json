@@ -254,6 +254,101 @@
     "Address": "2966 John F. Kennedy Boulevard, Jersey City"
    },
    "src": "https://jerseydigs.com/imperial-tower-jersey-city-financing/"
+  },
+  {
+   "n": "Walpack Valley Environmental Education Center",
+   "a": 41.1555383,
+   "o": -74.8822288,
+   "c": "youth",
+   "s": "abandoned",
+   "cd": "Standing, abandoned",
+   "l": "Former school camp and environmental education center, closed 2003",
+   "x": {
+    "Status": "Run for decades by the Easton (Pennsylvania) Board of Education as a residential environmental school and summer camp. Funding was cut in spring 2003 and the buildings were locked with their contents inside. A 2022 visit found a converted lodging barn with rusting bunk beds and fallen ceilings, a farmhouse, a mostly intact school building, and an overgrown observatory.",
+    "Address": "Off Main Street, Walpack Center, Walpack Township, within the Delaware Water Gap National Recreation Area",
+    "Coordinates given": "Two points supplied by a visitor: 41.1555383, -74.8822288 and 41.1562630, -74.8820682"
+   },
+   "src": "https://antiquityechoes.blogspot.com/2022/04/walpack-valley-environmental-education.html"
+  },
+  {
+   "n": "Walpack Valley Environmental Education Center, north buildings",
+   "a": 41.156263,
+   "o": -74.8820682,
+   "c": "youth",
+   "s": "abandoned",
+   "cd": "Standing, abandoned",
+   "l": "Second building group of the former environmental education center",
+   "x": {
+    "Status": "Part of the same center, closed in 2003 (see the main entry 80 m south)."
+   },
+   "src": "https://antiquityechoes.blogspot.com/2022/04/walpack-valley-environmental-education.html"
+  },
+  {
+   "n": "Alexander Denbo School (now Denbo-Crichton Elementary School)",
+   "a": 39.956,
+   "o": -74.5923,
+   "c": "school",
+   "s": "documented",
+   "cd": "Active: operating, reopened or reused",
+   "l": "Former elementary school, replaced by a new school on the same campus",
+   "x": {
+    "Status": "The 1965 Denbo school and the Aletta Crichton school were replaced by the new Denbo-Crichton Elementary School, which opened in September 2020. The Crichton building was demolished in 2018 and the old Denbo building was to be taken down in 2021. The new school is in use.",
+    "Address": "Junction Road (2 Learning Way), Browns Mills, Pemberton Township"
+   },
+   "src": "https://www.njsda.gov/Public/PressRelease_10082020"
+  },
+  {
+   "n": "Puff, Puff, Paws",
+   "a": 41.31313,
+   "o": -74.75904,
+   "c": "business",
+   "s": "disused",
+   "cd": "Active: operating, reopened or reused",
+   "l": "Former pet business, building now used by the Montague water and sewer utility",
+   "x": {
+    "Status": "Reported in November 2026: the building now carries Montague water and sewer signage. Google Maps still lists the pet business as permanently closed."
+   },
+   "src": ""
+  },
+  {
+   "n": "Camp Turrell",
+   "a": 41.50903,
+   "o": -74.66899,
+   "c": "camp",
+   "s": "documented",
+   "cd": "Active: operating, reopened or reused",
+   "l": "Former Boy Scout camp, now owned by a hunting club",
+   "x": {
+    "Status": "Reported in November 2026: the former scout camp is now owned by a hunting club. Treat it as private land in active use, especially in hunting season."
+   },
+   "src": ""
+  },
+  {
+   "n": "Camp Turrell Boy Scouts",
+   "a": 41.50307,
+   "o": -74.65308,
+   "c": "camp",
+   "s": "documented",
+   "cd": "Active: operating, reopened or reused",
+   "l": "Former Boy Scout camp, now owned by a hunting club",
+   "x": {
+    "Status": "Reported in November 2026: the former scout camp is now owned by a hunting club. Treat it as private land in active use, especially in hunting season."
+   },
+   "src": ""
+  },
+  {
+   "n": "1022 Anderson Road",
+   "a": 40.159955,
+   "o": -74.420805,
+   "c": "building",
+   "s": "abandoned",
+   "cd": "Standing, abandoned",
+   "l": "Abandoned property reported by a visitor",
+   "x": {
+    "Status": "Reported abandoned in November 2026 by a map user who checked it.",
+    "Address": "1022 Anderson Road, Jackson Township, NJ 08527"
+   },
+   "src": ""
   }
  ]
 }

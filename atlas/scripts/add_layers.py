@@ -2,6 +2,11 @@
 Army Corps FUDS former defense sites, and write NJDEP Known Contaminated Sites for the rater.
 Runs after add_extra.py, before rate.py."""
 import collections, csv, glob, json, math, re, pickle, sys, os, subprocess, time, urllib.parse
+def FSQ_SRC(base):  # Overture closed places, plus Foursquare's (fetch_fsq_closed.py) when present
+    import os
+    fs = [base] + (["raw/fsq/closed.parquet"] if os.path.exists("raw/fsq/closed.parquet") else [])
+    return "[" + ",".join("'" + f + "'" for f in fs) + "]"
+
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(__file__))
 from shapely.geometry import Point
@@ -287,7 +292,8 @@ if os.path.exists("raw/overture/closed.parquet"):
     import duckdb
     DROP = {"atm", "shipping_or_delivery_service", "financial_service", "corporate_or_business_office", "real_estate_service",
             "professional_service", "b2b_service", "legal_service", "attorney_or_law_firm", "travel_service", "technical_service", "home_service", None}
-    rows = duckdb.connect().execute("""SELECT id, name, cat, operating_status, confidence, lat, lon, addr, town, srcs, upd FROM 'raw/overture/closed.parquet'
+    NIGHT = {"bar", "lounge", "nightlife_venue", "dance_club", "adult_entertainment_venue", "casino", "brewery", "music_venue", "pub", "karaoke", "hookah_lounge"}  # closed bars and clubs get their own category
+    rows = duckdb.connect().execute("""SELECT id, name, cat, operating_status, confidence, lat, lon, addr, town, srcs, upd FROM read_parquet(""" + FSQ_SRC('raw/overture/closed.parquet') + """, union_by_name=true)
         WHERE NOT list_has_all(['BrightQuery','Overture'], list_distinct(srcs))""").fetchall()
     from scipy.spatial import cKDTree
     ex = [(x["a"], x["o"], set(toks(x.get("n", "")))) for x in S]
@@ -301,7 +307,7 @@ if os.path.exists("raw/overture/closed.parquet"):
         if tn and any(tn <= ex[j][2] for j in tree.query_ball_point(xy(lat, lon), 0.08)): dup += 1; continue
         src_ = sorted(set(srcs) - {"Overture", "Overture-signals"})
         last = max([u for u in (upd or []) if u] or [""])[:10]
-        S.append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["closedbiz"], "s": meta["states"].index("disused"),
+        S.append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["closedbiz"], "s": meta["states"].index("disused"), **({"_night": 1} if cat in NIGHT else {}),
                   "l": "Closed " + (cat or "business").replace("_", " ") + ("" if stt == "permanently_closed" else " (temporarily)"),
                   "n": nm, "k": k, "cd": 6, "lp": 0,
                   "x": {"Listing": f"Marked {stt.replace('_', ' ')} in Overture Maps (from {', '.join(src_)})" + (f"; record updated {last}" if last else ""),
@@ -550,7 +556,7 @@ if os.path.exists("raw/orchard/osm.json"):
 FRUIT = re.compile(r"orchard|apple|peach|cherr|berr|fruit|pick your own|u-?pick|cider|pear|plum", re.I)
 if os.path.exists("raw/overture/closed.parquet"):
     import duckdb
-    for oid, nm, cat, conf, lat, lon, addr, town, srcs in duckdb.connect().execute("""SELECT id, name, cat, confidence, lat, lon, addr, town, srcs FROM 'raw/overture/closed.parquet'
+    for oid, nm, cat, conf, lat, lon, addr, town, srcs in duckdb.connect().execute("""SELECT id, name, cat, confidence, lat, lon, addr, town, srcs FROM read_parquet(""" + FSQ_SRC('raw/overture/closed.parquet') + """, union_by_name=true)
             WHERE operating_status='permanently_closed' AND NOT list_has_all(['BrightQuery','Overture'], list_distinct(srcs))""").fetchall():
         if not nm or not FRUIT.search(nm) or cat not in ("farm", "farmers_market", "food_and_beverage_store", "agricultural_service", "winery", None, "shopping", "specialty_store"): continue
         k = county(lat, lon)

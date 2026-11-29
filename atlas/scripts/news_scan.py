@@ -53,16 +53,23 @@ KINDS = [  # (kind, pattern) — first match in the sentence wins
     ("redevelopment", re.compile(r"\barea in need of (re)?development|\bin need of rehabilitation|\bredevelopment area", re.I)),
 ]
 # every class of building in the atlas, searched with a status word so local sites return their own reports
-CLASS_WORDS = ["office building", "corporate campus", "hotel", "motel", "mall", "shopping center", "department store", "movie theater", "drive-in",
-               "hospital", "nursing home", "psychiatric hospital", "school", "college", "church", "synagogue", "factory", "mill", "warehouse",
-               "power plant", "rail station", "golf course", "country club", "roller rink", "skating rink", "bowling alley", "water park",
-               "trampoline park", "arcade", "gym", "YMCA", "recreation center", "amusement park", "ski area", "summer camp", "resort",
-               "mansion", "castle", "farm", "diner", "restaurant", "bank branch", "post office", "police station", "firehouse", "town hall",
-               "courthouse", "armory", "prison", "library", "lodge", "Elks lodge", "VFW post", "Masonic temple", "club", "tunnel", "bunker", "cave",
-               "nike missile site", "landfill", "quarry", "mine", "bridge", "marina", "airport", "racetrack", "ship", "shipwreck", "barge",
-               "ferry", "tugboat", "railcar", "caboose", "locomotive", "trolley", "junkyard", "salvage yard", "plane wreck", "airfield", "pier",
-               "lighthouse", "canal", "dam", "water tower", "silo", "grain elevator", "ski lift", "boat graveyard"]
-CLASS_TERMS = [f"{w} {c}" for c in CLASS_WORDS for w in ("abandoned", "closed")]
+def load_classes(path=None):
+    """Classes from search_classes.txt: list of (tier, label, [label and other words])."""
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "search_classes.txt")
+    out = []
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.strip()
+            if not line or line.startswith("#") or line.count("|") < 2: continue
+            tier, label, words = [x.strip() for x in line.split("|", 2)]
+            out.append((int(tier or 3), label, [label] + [w.strip() for w in words.split(",") if w.strip()]))
+    return out
+
+
+CLASSES = load_classes()
+CLASS_WORDS = [c[1] for c in CLASSES] or ["office building", "hotel", "mall", "school", "hospital", "factory", "mill", "church", "theater"]
+CLASS_TERMS = [f"{w} {lab}" for t, lab, ws in CLASSES if t == 1 for w in ("abandoned", "closed")] or \
+              [f"{w} {c}" for c in CLASS_WORDS for w in ("abandoned", "closed")]
 _here = os.path.dirname(os.path.abspath(__file__))
 for _f in (os.path.join(_here, "news_sites.txt"),):
     if os.path.exists(_f):

@@ -2,9 +2,9 @@
 // The page itself (and the guide) are kept in the "atlas-shell" cache and refreshed whenever the site is reachable.
 // Map data goes into the "atlas-data" cache only when someone presses "Save for offline use"; once saved it is
 // served from the phone or computer first. Street and satellite tiles from other servers are never stored in bulk.
-const SHELL = 'atlas-shell-v1', DATA = 'atlas-data';
-const SHELL_FILES = ['./', 'index.html', 'guide.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'leaflet.min.js'];
+const SHELL = 'atlas-shell-v2', DATA = 'atlas-data';
+const SHELL_FILES = ['./', 'index.html', 'guide.html', 'spores.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png',
+  'icon-512.png', 'leaflet.min.js', 'release-key.asc'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(SHELL_FILES.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });

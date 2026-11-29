@@ -2,7 +2,7 @@
 # Rebuild the Decay Atlas data from scratch. Run from the repo root; work happens in atlas_work/.
 set -euo pipefail
 ROOT=$(pwd); W="$ROOT/atlas_work"; mkdir -p "$W/site/data" "$W/scripts"
-cp atlas/scripts/*.py atlas/scripts/*.txt "$W/scripts/"; cd "$W"
+cp atlas/scripts/*.py atlas/scripts/*.txt "$W/scripts/"; mkdir -p "$W/tools"; cp atlas/scripts/site_check.py "$W/tools/"; cd "$W"
 python scripts/fetch.py             # OSM decay features in 0.5° tiles (fetch2.py logic)  -> raw/w
 python scripts/region.py            # needs raw/counties_wide.json and raw/base_adminrel.json
 python scripts/fetch_base2.py       # basemap layers -> raw/b
@@ -31,7 +31,10 @@ python scripts/fetch_more_classes.py || true  # caves, castles, closed rinks, pl
 python scripts/fetch_bunkers.py || true       # bunkers (OSM) and a slow Wikidata retry
 python scripts/fetch_civic.py || true         # FDIC closed bank branches, former civic buildings, lodges, abandoned tunnels
 python scripts/town_trends.py fetch || true
+python scripts/fetch_reports.py fetch || true   # owner-approved corrections sent from the map
+python scripts/fetch_lost_collections.py || true   # museums, societies, libraries whose organisation ended (leads)
 python scripts/fetch_closed_facilities.py || true  # NCES closed public schools, CMS closed hospitals
+python scripts/fetch_liquor.py || true     # New York surrendered bar, club, cabaret and hotel liquor licenses (data.ny.gov)
 python scripts/fetch_wrecks.py || true  # ship wrecks and hulks, railcars, junkyards, drive-ins, airfields, piers, canals, dams, ski lifts, towers   # Census town populations 2000-2023 for the shrinking-town filter
 python scripts/parse_lists.py       # Carnegie libraries, NELSAP ski areas, former NJ malls
 python scripts/overture_bigbuildings.py  # building footprints over ~1,000 m2 for the size rating
@@ -39,10 +42,13 @@ python scripts/osm_orchards.py      # orchards (abandoned tags; others kept only
 python scripts/nj_orchard_change.py # NJDEP land use: orchard land that went back to field, brush or forest
 python scripts/build.py && python scripts/build_base.py
 cp site/data/sites.json raw/sites_unrated.json
-python scripts/geocode_curated.py && python scripts/add_extra.py && python scripts/add_layers.py && python scripts/add_lists.py && python scripts/add_tocks.py && python scripts/add_15c.py && python scripts/add_status.py && python scripts/town_trends.py apply site/data/sites.json && { [ -f raw/reddit/reddit_posts.csv ] && python scripts/add_reddit.py site/data/sites.json || true; } && python scripts/rate.py && python scripts/name_unnamed.py site/data/sites.json && python scripts/split_data.py
+python scripts/geocode_curated.py && python scripts/add_extra.py && python scripts/add_layers.py && python scripts/add_lists.py && python scripts/add_tocks.py && python scripts/add_15c.py && python scripts/add_status.py && python scripts/town_trends.py apply site/data/sites.json && { [ -f raw/reddit/reddit_posts.csv ] && python scripts/add_reddit.py site/data/sites.json || true; } && python scripts/add_writeups.py site/data/sites.json && python scripts/fetch_lost_collections.py apply site/data/sites.json && python scripts/fetch_reports.py apply site/data/sites.json && { mkdir -p raw/sitecheck; cp "$ROOT/atlas/scripts/sitecheck/results.json" raw/sitecheck/ 2>/dev/null; python tools/site_check.py targets site/data/sites.json --overture raw/overture/all.parquet && python tools/site_check.py apply site/data/sites.json || true; } && python scripts/tidy.py site/data/sites.json && python scripts/rate.py && python scripts/name_unnamed.py site/data/sites.json && python scripts/split_data.py
 python scripts/make_lod.py          # coarse basemap for the region view; pre-simplified full basemap
 python scripts/tile_base.py         # full-detail basemap cut into 1-degree cells, loaded only when zoomed in
+python scripts/polyencode.py site/data   # coordinates as encoded polylines: base map files about 4x smaller
+python scripts/backtest.py site/data/sites.json || true   # how many explorer-list places the sources find; writes raw/backtest.md
 export VAP_CSV="$ROOT/data/properties.csv"; python scripts/vap_parcels.py && python scripts/vap_addr_parcels.py && VAP_CSV="$ROOT/data/properties.csv" python scripts/build_vap.py
 cp -r site/data/. "$ROOT/atlas/data/"   # meta, pts.bin(.gz), n/ (names), d/ (details), b/ and l/ (basemap cells)
 rm -f "$ROOT/atlas/data/sites.json"     # old single-file format, no longer used
+mkdir -p "$ROOT/atlas/scripts/sitecheck"; cp raw/sitecheck/targets.json "$ROOT/atlas/scripts/sitecheck/" 2>/dev/null || true   # for the harvest app's website checks
 python scripts/files_index.py "$ROOT/atlas/data"   # file list for "Save for offline use" and the offline builds
