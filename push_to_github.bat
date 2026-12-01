@@ -125,6 +125,8 @@ if errorlevel 1 (
   gh api -X PUT repos/%OWNER%/%REPO%/pages -f build_type=workflow >nul || echo Could not switch Pages to the workflow. Check Settings, Pages, Source = GitHub Actions.
 )
 for /f "delims=" %%B in ('gh api repos/%OWNER%/%REPO%/pages --jq .build_type') do echo Pages source: %%B ^(should say workflow^)
+rem take in commits made on GitHub (bots, other sessions); keep this PC's version where both changed
+git fetch origin >nul 2>&1 && git merge -X ours --no-edit origin/main >nul 2>&1
 git push -u origin main || goto :fail
 
 echo Waiting for the publish run to start...
