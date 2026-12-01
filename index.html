@@ -154,7 +154,7 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
  <aside class="side">
   <div class="tabs" role="group" aria-label="View"><button type="button" class="tab" id="tabD" aria-pressed="true">Decay places</button><button type="button" class="tab" id="tabV" aria-pressed="false">VAP records</button></div>
   <p class="note" id="areaHint" hidden></p><div class="sec" id="areaPane" hidden></div>
-  <div class="sec" id="vapPane" hidden><h2>VAP listed properties</h2><p class="note" id="vapCount">Loading…</p><label class="tog"><input type="checkbox" id="vapBig"> Larger houses only (3 or more stories, or a building assessed at twice the town's median)</label><p class="note">Municipal vacant and abandoned property lists obtained by OPRA requests, kept apart from the decay places. Documentation only: these carry no refuge rating, and being on a list does not mean a property is empty today. Full records and the request archive are on the earlier <a href="https://myceliation.github.io/vap/archive/" target="_blank" rel="noopener">VAP site</a>.</p></div>
+  <div class="sec" id="vapPane" hidden><h2>VAP listed properties</h2><p class="note" id="vapCount">Loading…</p><div id="vapKinds" class="chips" style="margin:6px 0"></div><label class="tog"><input type="checkbox" id="vapBig"> Larger houses only (3 or more stories, or a building assessed at twice the town's median)</label><p class="note">Municipal vacant and abandoned property lists obtained by OPRA requests, kept apart from the decay places. Documentation only: these carry no refuge rating, and being on a list does not mean a property is empty today. Full records and the request archive are on the earlier <a href="https://myceliation.github.io/vap/archive/" target="_blank" rel="noopener">VAP site</a>.</p></div>
   <div class="head">
    <h1>Decay Atlas</h1>
    <p class="lede">Abandoned, closed, ruined, demolished and contaminated places from Maryland to Maine and from Quebec to Nova Scotia. New Jersey and the counties around it have the most detail; the rest of the Northeast is being filled in. The map is compiled from public records and open map data, and each entry lists its sources.</p>
@@ -326,13 +326,20 @@ function drawLabels(){lbl.clearLayers();if(!BASE)return;const z=map.getZoom();
  if(z>=9.5)for(const[n,a,o,r]of BASE.parkLabels)if(r===1||z>=10.5)lbl.addLayer(L.marker([a,o],{pane:'lblp',interactive:false,icon:L.divIcon({className:'lbl park',html:esc(n),iconSize:null,iconAnchor:[30,-6]})}));
 }
 let railL=null,roadL=null,vapL=null,VAP=null,MODE='d';
-function drawVap(){if(vapL)map.removeLayer(vapL);if(!VAP)return;
- const big=$('#vapBig').checked;vapL=L.layerGroup(VAP.rows.map((r,i)=>[r,i]).filter(([r])=>!big||r[11]).map(([r,i])=>L.circleMarker([r[0],r[1]],{renderer:ptR,radius:r[11]?5:3.2,color:P.ink,weight:r[11]?2.5:1.5,fill:false}).on('click',e=>{L.DomEvent.stop(e);vapCard(i)})));
+// kinds of municipal list: each gets its own toggle and mark
+const VK=[['vap','Vacant and abandoned lists',/./],['fore','Foreclosure registries',/foreclos/i],['viol','Code violations',/violation/i],['unsafe','Unsafe structures',/unsafe|condemn/i],['water','Water shut-offs',/water/i],['state','State code notices',/state code/i]];
+const vapKind=st=>{for(let i=VK.length-1;i>0;i--)if(VK[i][2].test(st||''))return VK[i][0];return 'vap'};
+let VKON=(()=>{try{return JSON.parse(localStorage.getItem('decay.vapKinds'))||{}}catch(e){return{}}})();
+function vapKindChips(){const n={};for(const r of VAP.rows){const k=vapKind(r[7]);n[k]=(n[k]||0)+1}
+ $('#vapKinds').innerHTML=VK.filter(([k])=>n[k]).map(([k,lab])=>`<button type="button" class="chip${VKON[k]===false?'':' on'}" data-vk="${k}" aria-pressed="${VKON[k]!==false}">${lab} <small>${n[k].toLocaleString()}</small></button>`).join('');
+ $('#vapKinds').onclick=e=>{const b=e.target.closest('[data-vk]');if(!b)return;VKON[b.dataset.vk]=VKON[b.dataset.vk]===false;try{localStorage.setItem('decay.vapKinds',JSON.stringify(VKON))}catch(_){}vapKindChips();drawVap()}}
+function drawVap(){if(vapL)map.removeLayer(vapL);if(!VAP)return;if(!$('#vapKinds').innerHTML)vapKindChips();
+ const big=$('#vapBig').checked;vapL=L.layerGroup(VAP.rows.map((r,i)=>[r,i,vapKind(r[7])]).filter(([r,,k])=>(!big||r[11])&&VKON[k]!==false).map(([r,i,k])=>L.circleMarker([r[0],r[1]],{renderer:ptR,radius:r[11]?5:k==='unsafe'?4.5:3.2,color:k==='unsafe'?'var(--c3,#c0392b)':P.ink,weight:r[11]?2.5:1.5,dashArray:k==='viol'||k==='fore'?'2 2':null,fill:k==='unsafe'||k==='water',fillOpacity:.35}).on('click',e=>{L.DomEvent.stop(e);vapCard(i)})));
  if(MODE==='v')vapL.addTo(map);const nb=VAP.rows.filter(r=>r[11]).length;$('#vapCount').textContent=VAP.rows.length.toLocaleString()+' of '+(VAP.total_records||VAP.rows.length).toLocaleString()+' listed properties have map positions; '+nb+' are larger houses.'}
 function vapCard(i){const r=VAP.rows[i];if(selRing)map.removeLayer(selRing);sel=null;
  const GEO={njogis_parcel:'Tax parcel',njogis_address:'Address point',census:'Census address match',njgin_parcel_parcel:'Tax parcel (block and lot)',njgin_parcel_address:'Tax parcel (address match)'};
  const f=[['Municipality',r[2]+', '+r[3]+' County'],['Block / lot',r[4]+' / '+r[5]],['Address',r[6]],['Listed as',r[7]],['List date',r[8]],['Source',r[9]],['Located by',GEO[r[10]]||r[10]],['Size',r[11]?'Larger house':''],...Object.entries(r[12]||{}).map(([k,v])=>['Tax record: '+k,k==='Building value'?'$'+Number(v).toLocaleString():String(v)])].filter(x=>x[1]&&x[1]!==' / ');
- $('#card').innerHTML=`<button class="x" type="button" aria-label="Close">×</button><div class="kind">VAP listed property</div><h3>${esc(r[6]||('Block '+r[4]+', lot '+r[5]))}</h3><p class="where">Municipal vacant or abandoned property record obtained by OPRA. Documentation only: no refuge rating. Being on a list does not mean a property is vacant today; do not trespass.</p><dl>${f.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="verify"><strong>Verify with satellite and Street View before going.</strong> <a href="guide.html" target="_blank" rel="noopener">How to check a place</a></p><div class="links"><a href="https://myceliation.github.io/vap/" target="_blank" rel="noopener">VAP archive</a>${links(r[0],r[1],'').replace(/^<p class="verify">.*?<\/p>/,'').replace(/^<div class="links">/,'')}`;$('#card').hidden=false}
+ $('#card').innerHTML=`<button class="x" type="button" aria-label="Close">×</button><div class="kind">${({vap:'VAP listed property',fore:'Foreclosure registry record',viol:'Code violation record',unsafe:'Unsafe structure notice',water:'Water shut-off record',state:'State code notice'})[vapKind(r[7])]}</div><h3>${esc(r[6]||('Block '+r[4]+', lot '+r[5]))}</h3><p class="where">Municipal vacant or abandoned property record obtained by OPRA. Documentation only: no refuge rating. Being on a list does not mean a property is vacant today; do not trespass.</p><dl>${f.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="verify"><strong>Verify with satellite and Street View before going.</strong> <a href="guide.html" target="_blank" rel="noopener">How to check a place</a></p><div class="links"><a href="https://myceliation.github.io/vap/" target="_blank" rel="noopener">VAP archive</a>${links(r[0],r[1],'').replace(/^<p class="verify">.*?<\/p>/,'').replace(/^<div class="links">/,'')}`;$('#card').hidden=false}
 function drawLines(){
  if(railL)map.removeLayer(railL);if(roadL)map.removeLayer(roadL);if(!LINES)return;
  if(LOD.lvl==='lo'){// region scale: one plain shape per kind, nothing to hit-test
@@ -410,6 +417,7 @@ function links(a,o,extra){const ll=a+','+o;return `<p class="verify"><strong>Ver
  <button type="button" data-copy="${ll}">Copy coordinates</button></div>`}
 // Where the map data lives. On GitHub Pages it is a separate repository site, myceliation.github.io/atlas-data/,
 // so the data has its own 1 GB allowance and no history in the main site; regions.json there can list more region sites.
+const lnk=v=>esc(v).replace(/https?:\/\/[^\s<)"]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]}</a>`);
 const DATA=location.hostname.endsWith('github.io')?'/atlas-data/':'data/';
 const jget=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
 let COUNTY_SRC=[];
@@ -434,7 +442,7 @@ function select(i,fly){if(!SITES[i]._d||!NMok[SITES[i]._cell]){$('#card').innerH
  for(const[k,v]of Object.entries(s.x||{}))facts.push([k,v]);facts.push(['Coordinates',s.a.toFixed(5)+', '+s.o.toFixed(5)]);
  $('#card').innerHTML=`<button class="x" type="button" aria-label="Close">×</button><div class="kind"><span class="dot" style="background:var(--c${s.c})"></span>${esc(META.cats[s.c][1])}</div>
  <h3>${esc(s.n||s.l)}</h3><p class="where">${esc(s.n?s.l+' · ':'')}${esc(c.n)}, ${esc(c.st)}</p>
- <dl>${facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${rating(s)}${links(s.a,s.o,extra)}${noteBox(s)}`;
+ <dl>${facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${lnk(v)}</dd>`).join('')}</dl>${rating(s)}${links(s.a,s.o,extra)}${noteBox(s)}`;
  $('#card').hidden=false;bindNote(s);
  if(fly){// glide to the place and leave it in the part of the map the card does not cover
   const z=Math.max(map.getZoom(),15),cd=$('#card'),mh=map.getSize().y,cover=innerWidth<760?Math.min(cd.offsetHeight+8,mh*.56):0;

@@ -175,3 +175,30 @@ This session could read but not push to myceliation/vap. Copy the changed files 
 ## 28 Nov 2026 (later)
 Done: spores.html downloads page (Android, Windows, Mac .dmg, Linux .tar.gz; SHA256SUMS, PGP signature, GitHub attestations, APK certificate fingerprint, in-page checksum check); home-screen steps; phone fixes (notch/status bar, card above map controls, list kept while looking, fly to place above the card); colour dots by any field; solo-tap chips with "All"; skins and dot size; notes on places (kept through updates, export/import) and correction reports (GitHub issue form, review workflow, owner-approved only, fetch_reports.py); route tool (tap points, Google Maps directions link, GPX/KML/GeoJSON); lifecycle.html; camps/lodges/clubs/field-station classes (search_classes.txt 141 classes; Overpass rules); Foursquare closed places fetcher (needs free HF token in data/raw/_keys/hf_token.txt); link_crawl.py + add_writeups.py; Walpack center, Denbo-Crichton, Puff Puff Paws, Camp Turrell fixed; AGENTS.md + llms.txt.
 Open: VAP lists — 193 towns answered with attachments that were never saved/parsed (~270 Gmail threads). Run Google Takeout (Mail, MBOX) then atlas/scripts/vap_mail_extract.py, then parse into data/properties.csv and rebuild. Rerun fetch_more_classes.py for camps/lodges. Confirm license wording (VPL). Run the link crawl.
+
+## Open items as of 30 Nov 2026 (Claude's summary)
+
+Still to build or run (Claude):
+- Rebuild regions with tidy.py and the new classes (fetch_more_classes for camps, lodges, collections, worship, sports, towers, unfinished, nightlife); rerun Wikidata steps that were rate-limited.
+- FCC antenna registrations: cancelled or dismantled towers.
+- Wikipedia "unfinished buildings" categories; HABS/HAER drawings via loc.gov as a harvest step (blocked from Claude's server, works from the PC).
+- Satellite imagery offline: "save this area" button using USGS/NAIP tiles.
+- MapLibre / vector tiles so the map runs smoothly on TVs; 14 KB first paint and a text-only version.
+- Garmin parser once the Boyd's maps .mp/.img export arrives.
+- Re-verify the ~60 researched sites without dated sources; place unlocated camps by OSINT.
+- MOD-IV "limbo" detection (owned, vacant, no recent sale) across NJ.
+- Verify the unverified Wikipedia example links on lifecycle.html.
+- Reddit rerun with the "as of" state lines once the harvest app finishes it.
+
+## Claude's recommendations (30 Nov 2026)
+
+1. Weekly GitHub Action that reruns the keyless sources (Overture, OSM lifecycle tags, GNIS, bridges, NY liquor, CMS, NCES) and rebuilds data, so the map stays current without Claude. Keyed sources stay on the PC.
+2. "Last checked" date on every card, from the newest source date, and a filter to hide places not checked in 5+ years.
+3. Confidence score per place (how many independent sources agree, plus reuse/building-check results) shown as 1-3 dots; sort and filter by it.
+4. Use the reuse check to suggest corrections automatically: same-name-open places go to a review list (data/raw/review.csv) instead of staying marked abandoned.
+5. LiDAR pass for Walpack and other buyout areas: NJ and PA have free statewide LiDAR; detect foundations and cellar holes, score against known ruins.
+6. Historic aerial comparison (USGS EarthExplorer single frames, 1930s-1970s) for places flagged "no building outline", to date demolitions.
+7. Town "decay index" page: per municipality, count of VAP records, violations, unsafe structures, closed businesses and population trend, as a ranked table.
+8. OPRA template kit in the repo (the request text that worked, list of clerks who replied, response rates) for anyone extending to other states.
+9. Split very large regions into their own myceliation.github.io sites when a region passes ~100 MB, to stay under GitHub Pages limits.
+10. Keep spoilers for hidden looks out of public pages; move them from AGENTS.md to a private note if you want them truly hidden.

@@ -102,9 +102,11 @@ dt, it = PTt.query(P); db, ib = BT.query(P)
 FUDS = np.array([[s["a"], s["o"]] for s in ALL if s["i"].startswith("fuds")])
 FT = cKDTree(xy(FUDS[:, 0], FUDS[:, 1])) if len(FUDS) else None
 cats = [c[0] for c in DATA[0]["meta"]["cats"]]; states = DATA[0]["meta"]["states"]  # every region uses the core lists
+CONDS = DATA[0]["meta"]["cond"]   # reuse_check.py conditions: an open listing at the spot rates like "Active", no building outline like "Partly demolished"
+CDMAP = {i: (4 if c.startswith(("Open business listed", "Same name listed")) else 2 if c.startswith("No building outline") else i) for i, c in enumerate(CONDS)}
 for n_, s in enumerate(ALL):
     cat = cats[s["c"]]; st = states[s["s"]]; note = " ".join(str(v) for v in (s.get("x") or {}).values()).lower()
-    lab = (s.get("l", "") + " " + s.get("n", "")).lower(); cd = s.get("cd", 0); f = {}
+    lab = (s.get("l", "") + " " + s.get("n", "")).lower(); cd = CDMAP.get(s.get("cd", 0), s.get("cd", 0)); f = {}
     dwat = min(dw[n_], ds[n_]); wname = (spr[isp[n_]][2] if ST is not None and dwat == ds[n_] else names[WN[iw[n_]]])
     water = lerp(dwat, [(0.15, 1), (0.5, 0.85), (1, 0.6), (2, 0.3), (3.5, 0)])
     f["w"] = [round(float(dwat), 2), wname]

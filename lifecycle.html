@@ -46,6 +46,13 @@ svg#bld{width:100%;height:auto;display:block;border-radius:10px;background:light
 .note{font-size:13px;color:var(--mute)}
 footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.node{transition:none}}
+.treewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:12px;background:var(--card);padding:8px}
+#tree{display:block;min-width:900px;width:100%;height:auto}
+#tree .tn{cursor:pointer}#tree .tn rect{fill:var(--chip);stroke:var(--rule)}#tree .tn text{fill:var(--ink);font-size:11px}
+#tree .tn.on rect{fill:var(--ink)}#tree .tn.on text{fill:var(--bg)}#tree .tn.nx rect{stroke:var(--ink);stroke-dasharray:3 2}
+#tree path.e{fill:none;stroke:var(--rule);stroke-width:1}#tree path.e.hot{stroke:var(--ink);stroke-width:1.8}#tree path.e.back{stroke-dasharray:2 3}
+#tree .cnt{fill:var(--mute);font-size:9.5px}
+.places{list-style:none;padding:0;margin:6px 0}.places li{padding:3px 0;border-top:1px solid var(--rule);font-size:14px}.places small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -72,6 +79,9 @@ footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-
  </div>
 </div>
 
+<h2>The whole tree</h2>
+<p class="note">Every stage and every way out of it. Lines run left to right through time; dashed lines loop back to an earlier phase, which is how a lot becomes ground again and the cycle restarts. Thicker lines are the next steps from the stage you are on. The small number under each stage is how many places on the Decay Atlas show it now. Select any stage.</p>
+<div class="treewrap"><svg id="tree" role="img" aria-label="Diagram of all life-cycle stages and the paths between them"></svg></div>
 <h2>How this was put together</h2>
 <p class="note" style="max-width:46rem">The stages, odds and times are rough estimates for buildings in the Northeast’s climate, drawn from the kinds of records on this map: news of closings and demolitions, tax and sheriff sale lists, condemnation notices and the histories in Wikipedia articles. They are not measured averages. A sealed, heated building can stand empty for decades with little harm; an open roof can bring floors down in under ten years.</p>
 <footer>Refuge ratings and stages are analysis only, never permission to enter. Many sites are private property or unsafe.</footer>
@@ -141,13 +151,31 @@ function show(k){const s=S[k],L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0)||1;
  const ex=K[kind].ex;
  $('#info').innerHTML=`<h3>${s.n}</h3><p class="t">${PH[s.p][0]}</p><p style="margin:0 0 6px">${s.d}</p>${s.sig?`<div class="note">How to recognise it</div><ul>${s.sig.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
  <div class="note">What comes next for a ${K[kind].n.toLowerCase()}</div><div class="go">${L.sort((a,b)=>b[1]-a[1]).map(([t,wt,yrs])=>`<button type="button" data-go="${t}">${S[t].n} <small>${Math.round(100*wt/tot)}% · ${yrs[0]===yrs[1]?yrs[0]:yrs[0]+'–'+yrs[1]} yr</small></button>`).join('')}</div>
- ${ex.length?`<div class="note" style="margin-top:10px">Examples on Wikipedia</div><ul>${ex.map(([n,a])=>`<li><a href="https://en.wikipedia.org/wiki/${a}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>`:''}`;
- draw(k)}
+ ${placesHTML(k)}${ex.length?`<div class="note" style="margin-top:10px">Examples on Wikipedia</div><ul>${ex.map(([n,a])=>`<li><a href="https://en.wikipedia.org/wiki/${a}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>`:''}`;
+ draw(k);tree(k)}
+// places on the atlas at each stage (made by scripts/lifecycle_places.py from the map data)
+let PL=null;fetch('lifecycle_places.json').then(r=>r.ok?r.json():null).then(d=>{PL=d;show(cur)}).catch(()=>{});
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function placesHTML(k){const P=PL&&PL[k];if(!P)return PL?'':'<p class="note">Loading places from the map…</p>';if(!P.n)return '<div class="note" style="margin-top:10px">No places on the map are marked at this stage yet.</div>';
+ return `<div class="note" style="margin-top:10px">On the Decay Atlas now: ${P.n.toLocaleString()} place${P.n===1?'':'s'} at this stage. Some examples:</div><ul class="places">${P.ex.map(x=>`<li><a href="index.html#${x.a},${x.o},17">${esc(x.n)}</a> <small>${esc(x.l)}${x.st?' · '+esc(x.st):''}</small></li>`).join('')}</ul><p class="note" style="margin:4px 0 0">Matched from each place's category, condition, notes and reports. A match is a hint, not a site visit.</p>`}
+// the tree: phases as columns, stages stacked, every transition drawn
+const TW=1180,COLW=TW/7,NH=30,GAP=12;let TP=null;
+function treeLayout(){const pos={};let maxY=0;PH.forEach((ph,i)=>{const ks=Object.keys(S).filter(k=>S[k].p===i);ks.forEach((k,j)=>{pos[k]={x:i*COLW+10,y:40+j*(NH+GAP),w:COLW-34};maxY=Math.max(maxY,40+j*(NH+GAP)+NH)})});return{pos,h:maxY+20}}
+function tree(k){const sv=$('#tree');if(!TP)TP=treeLayout();const{pos,h}=TP;const L=nexts(k).map(x=>x[0]);let e='',n='';
+ PH.forEach(([nm,c],i)=>{e+=`<text x="${i*COLW+10}" y="22" style="font-size:12px;font-weight:700;fill:var(${c})">${nm}</text>`});
+ for(const[a,s]of Object.entries(S))for(const[b]of s.next){const A=pos[a],B=pos[b];if(!A||!B)continue;const back=S[b].p<=s.p,hot=a===k;
+  const x1=A.x+A.w,y1=A.y+NH/2,x2=B.x,y2=B.y+NH/2;let d;
+  if(!back){const mx=(x1+x2)/2;d=`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`}else{const lift=h-6;d=`M${A.x+A.w/2} ${A.y+NH} C${A.x+A.w/2} ${lift} ${B.x+B.w/2} ${lift} ${B.x+B.w/2} ${B.y+NH}`}
+  e+=`<path class="e${hot?' hot':''}${back?' back':''}" d="${d}"/>`}
+ for(const[a,s]of Object.entries(S)){const P=pos[a],cnt=PL&&PL[a]?PL[a].n:null,lab=s.n.length>26?s.n.slice(0,25)+'…':s.n;
+  n+=`<g class="tn${a===k?' on':''}${L.includes(a)?' nx':''}" data-k="${a}" tabindex="0"><title>${esc(s.n)}</title><rect x="${P.x}" y="${P.y}" width="${P.w}" height="${NH}" rx="8"/><text x="${P.x+8}" y="${P.y+13}">${esc(lab)}</text>${cnt!=null?`<text class="cnt" x="${P.x+8}" y="${P.y+25}">${cnt.toLocaleString()} on the map</text>`:''}</g>`}
+ sv.setAttribute('viewBox',`0 0 ${TW} ${h}`);sv.innerHTML=e+n}
 function go(k,yrs){if(yrs){year+=Math.round(yrs[0]+Math.random()*(yrs[1]-yrs[0]))}if(k==='ground'&&cur!=='ground'){}
  if(['forest','clear'].includes(k)&&['ground','buried'].includes(cur))cycle++;
  cur=k;trail.push([year,S[k].n]);if(cycle>=3)try{localStorage.setItem('decay.cycle3','true')}catch(e){}if(trail.length>200)trail.shift();
  $('#yr').textContent=year;$('#cyc').textContent='Cycle '+cycle;$('#trail').innerHTML=trail.slice(-40).map(([y,n])=>`<span>${y} ${n}</span>`).join('');$('#trail').scrollTop=1e6;show(k)}
 function step(){const[t,,yrs]=pick(cur);go(t,yrs)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#tree [data-k]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-go]');if(!b)return;const k=b.dataset.k||b.dataset.go;
  const via=S[cur].next.find(x=>x[0]===k);go(k,via?via[2]:null)});
 $('#step').onclick=step;

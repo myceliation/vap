@@ -88,6 +88,8 @@ KC = json.load(open("raw/haz/kcsl_pts.json"))
 KT = cKDTree(np.array([xy(k[0], k[1]) for k in KC]))
 data = json.load(open("site/data/sites.json"))
 S = data["sites"]; cats = [c[0] for c in data["meta"]["cats"]]; states = data["meta"]["states"]
+CONDS = data["meta"]["cond"]   # reuse_check.py conditions: an open listing at the spot rates like "Active", no building outline like "Partly demolished"
+CDMAP = {i: (4 if c.startswith(("Open business listed", "Same name listed")) else 2 if c.startswith("No building outline") else i) for i, c in enumerate(CONDS)}
 SP = cKDTree(np.array([xy(s["a"], s["o"]) for s in S]))
 
 def lerp(v, pts):
@@ -113,7 +115,7 @@ CORE = {"New York County", "Kings County", "Queens County", "Bronx County", "Ric
 out_counts = [0, 0, 0, 0, 0]
 for i, s in enumerate(S):
     lat, lon = s["a"], s["o"]; P = xy(lat, lon); pt = Point(P)
-    cat = cats[s["c"]]; st = states[s["s"]]; note = (s.get("x") or {}).get("Notes", ""); lab = (s.get("l", "") + " " + s.get("n", "") + " " + note).lower(); cd = s.get("cd", 0)
+    cat = cats[s["c"]]; st = states[s["s"]]; note = (s.get("x") or {}).get("Notes", ""); lab = (s.get("l", "") + " " + s.get("n", "") + " " + note).lower(); cd = CDMAP.get(s.get("cd", 0), s.get("cd", 0))
     f = {}
     # water
     dw, iw = WT.query(P); dl = min((lakes[j].distance(pt) for j in LT.query(pt.buffer(3))), default=99)

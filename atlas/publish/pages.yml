@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html guide.html spores.html leaflet.min.js sw.js manifest.webmanifest icon-*.png release-key.asc _site/
-          for f in lifecycle.html llms.txt; do [ -f "$f" ] && cp "$f" _site/ || true; done
+          for f in lifecycle.html lifecycle_places.json llms.txt; do [ -f "$f" ] && cp "$f" _site/ || true; done
           cp -r archive _site/archive
           rsync -a --exclude raw --exclude work --exclude cache data/ _site/data/
           [ -f data/cache/muni_centroids.json ] && mkdir -p _site/data/cache && cp data/cache/muni_centroids.json _site/data/cache/ || true
