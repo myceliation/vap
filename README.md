@@ -206,7 +206,7 @@ Python packages: `pandas`, `openpyxl`, `pdfplumber`, `osmium`, `shapely`, `pyshp
 
 ## License
 
-- NJ records data (`data/requests.csv`, `data/properties.*`, `data/vacancy_tracts.geojson`, `data/municipalities.json`): CC0 1.0.
+- NJ records data (`data/requests.csv`, `data/properties.*`, `data/vacancy_tracts.geojson`, `data/municipalities.json`): Viral Public License (VPL).
 - `data/ne/places.*` and `data/ne/rail.json` contain OpenStreetMap data and are under the Open Database License (ODbL) 1.0, © OpenStreetMap contributors. Rows from other sources keep their own terms: Wikidata CC0; USGS MRDS, MSHA and FCC public domain; Quebec rows © Gouvernement du Québec, CC BY 4.0; Nova Scotia rows contain information licensed under the Open Government Licence – Nova Scotia.
-- Code: MIT (see `LICENSE`).
+- Code: Viral Public License (VPL); see `LICENSE`.
 - Parcel geometry and municipal boundaries: NJOGIS. Census figures: US Census Bureau ACS. Basemap: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors. Aerial imagery: USGS The National Map.

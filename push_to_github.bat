@@ -173,7 +173,7 @@ rem %1 = data folder, %2 = repository name, %3 = "core" for the main data site (
 rem Publishes the folder as that repository's only commit.
 if not exist "%~1\meta.json" exit /b 0
 echo Uploading map data from %~1 to %OWNER%/%~2 ...
-if /i "%~3"=="core" (xcopy /e /i /y /q "atlas\datarepo" "%~1" >nul) else (copy /y "atlas\datarepo\.nojekyll" "%~1\" >nul & copy /y "atlas\datarepo\README.md" "%~1\" >nul)
+if /i "%~3"=="core" (xcopy /e /i /y /q "atlas\datarepo" "%~1" >nul) else (copy /y "atlas\datarepo\.nojekyll" "%~1\" >nul & copy /y "atlas\datarepo\README.md" "%~1\" >nul & copy /y "atlas\datarepo\LICENSE" "%~1\" >nul)
 gh repo view %OWNER%/%~2 >nul 2>&1 || gh repo create %OWNER%/%~2 --public --description "Map data for the Decay Atlas, myceliation.github.io/vap" >nul || exit /b 1
 set "GIT_INDEX_FILE=%CD%\.git\pubdata.index"
 if exist "%CD%\.git\pubdata.index" del /f /q "%CD%\.git\pubdata.index"
