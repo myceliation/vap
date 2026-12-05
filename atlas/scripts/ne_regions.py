@@ -170,7 +170,7 @@ for oid, nm, cat, conf, lat, lon, addr, town, srcs, upd in duckdb.connect().exec
     reg = counties[k]["reg"]; tn = toks(nm)
     if reg in trees and tn and any(tn <= trees[reg][1][j] for j in trees[reg][0].query_ball_point(xy(lat, lon), 0.08)): n1["already mapped"] += 1; continue
     src_ = sorted(set(srcs) - {"Overture", "Overture-signals"}); last = max([u for u in (upd or []) if u] or [""])[:10]
-    sites[reg].append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["nightlife"] if cat in NIGHT and "nightlife" in CI else CI["closedbiz"], "s": SI["disused"], "k": k,
+    sites[reg].append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI.get(__import__("kinds").subcat(cat, nm) or "closedbiz", CI["closedbiz"]), "s": SI["disused"], "k": k,
                        "l": "Closed " + (cat or "business").replace("_", " "), "n": nm, "cd": 6, "lp": 0, "sz": 4, "r": 5, "rs": 0,
                        "x": {"Listing": f"Marked permanently closed in Overture Maps (from {', '.join(src_)})" + (f"; record updated {last}" if last else ""),
                              **({"Address": ", ".join(v for v in (addr, town) if v)} if (addr or town) else {}),
@@ -358,7 +358,7 @@ if os.path.exists("raw/liquor/ny_closed.json") and "nightlife" in CI:
              "l": lab, "n": r["name"] or r["addr"], "x": {"License": f"New York {r['type']} license" + (f" first issued {r['first']}" if r["first"] else "") + f", surrendered (listed inactive; expiry date {r['expired']})",
              "Address": f"{r['addr']}, {r['city']}", "Note": "No license is active at this address now. A surrendered license means the licensee gave it up; the building may hold a business under a new name."},
              "src": "https://data.ny.gov/d/6dg3-2z7i"}, "NY liquor licenses", n4)
-MKN = {"nightlife": ("nightlife", "Bar, nightclub, strip club or adult venue"), "sport": ("recreation", "Former sports ground, golf course, pool or track"), "unfinished": ("building", "Unfinished building (construction stopped)"), "tower": ("power", "Disused tower or mast"), "collection": ("collection", "Museum, library, archive or gallery"), "worship": ("church", "Church, chapel, convent or other religious building"), "camp": ("youth", "Youth, scout or church camp"), "lodge": ("institution", "Lodge, club or social hall"), "bunker": ("military", "Bunker"), "cave": ("cave", "Cave entrance"), "castle": ("mansion", "Castle"), "rink": ("amuse", "Roller or ice rink"), "waterpark": ("amuse", "Water park"),
+MKN = {"nightlife": ("nightlife", "Bar, nightclub, strip club or adult venue"), "shop": ("shop", "Bookstore, video, game, record or collector shop"), "market": ("shop", "Flea market or marketplace"), "theatre": ("theatre", "Theater or cinema"), "daycare": ("daycare", "Daycare or preschool"), "adult": ("nightlife", "Adult store"), "sport": ("recreation", "Former sports ground, golf course, pool or track"), "unfinished": ("building", "Unfinished building (construction stopped)"), "tower": ("power", "Disused tower or mast"), "collection": ("collection", "Museum, library, archive or gallery"), "worship": ("church", "Church, chapel, convent or other religious building"), "camp": ("youth", "Youth, scout or church camp"), "lodge": ("institution", "Lodge, club or social hall"), "bunker": ("military", "Bunker"), "cave": ("cave", "Cave entrance"), "castle": ("mansion", "Castle"), "rink": ("amuse", "Roller or ice rink"), "waterpark": ("amuse", "Water park"),
        "play": ("amuse", "Play center, arcade or trampoline park"), "bowling": ("amuse", "Bowling alley"), "gym": ("amuse", "Gym or health club"), "rec": ("amuse", "Recreation or community center")}
 if os.path.exists("raw/more_classes.json") and "cave" in CI:
     for r in json.load(open("raw/more_classes.json")):
@@ -376,6 +376,19 @@ if os.path.exists("raw/more_classes.json") and "cave" in CI:
              "x": {k: v for k, v in {"Type": t.get("type"), "Closed or demolished": t.get("end") or t.get("end_date"), "Access": t.get("access"),
                    "Note": "Cave entrances can be on private land and many are closed to protect bats; stay out of gated caves." if r["kind"] == "cave" else None}.items() if v},
              "src": src}, "more classes: " + r["kind"], n4)
+# Closed and demolished movie theaters (Cinema Treasures, harvest app step "Closed theaters"; December 2026)
+def ct_rec(r):
+    if r.get("lat") is None: return None
+    dem = (r.get("status") or "").lower().startswith("demol"); di = "drive" in (r.get("name") or "").lower()
+    kind = "drive-in theater" if di else "movie theater"
+    return {"i": "ct" + r["id"], "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI["theatre"], "s": SI["documented" if dem else "disused"],
+            "cd": CDN["Demolished" if dem else "Condition not verified"], "lp": 0, "l": ("Demolished " if dem else "Closed ") + kind, "n": r.get("name") or "",
+            "x": {k: v for k, v in {"Address": r.get("address"), "Screens": r.get("screens"), "Listing": "Cinema Treasures lists it as " + (r.get("status") or "closed").lower()}.items() if v},
+            "src": r["url"]}
+if os.path.exists("raw/theaters/cinema_treasures.json") and "theatre" in CI:
+    for r in json.load(open("raw/theaters/cinema_treasures.json", encoding="utf-8")):
+        rec = ct_rec(r)
+        if rec: rec.pop("lp"); put(rec, "Cinema Treasures", n4)
 CK2 = {"bank": ("business", "Closed bank branch"), "civic": ("civic", "Former civic building"), "lodge": ("institution", "Former lodge or club"), "tunnel": ("transport", "Abandoned tunnel")}
 if os.path.exists("raw/civic.json"):
     for r in json.load(open("raw/civic.json")):

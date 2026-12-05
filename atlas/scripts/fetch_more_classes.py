@@ -17,16 +17,19 @@ LIFE = "disused|abandoned|demolished|was|razed|ruins"
 REC = "ice_rink|water_park|trampoline_park|amusement_arcade|bowling_alley|sports_centre|fitness_centre|indoor_play|playground|miniature_golf|adult_gaming_centre|sports_hall|golf_course|stadium|track|horse_riding|swimming_pool|pitch|marina|racetrack"
 NL = "bar|pub|nightclub|stripclub|biergarten|casino|swingerclub|love_hotel|brothel|music_venue|dancing_school"  # nightlife and adult venues
 LK = ("disused", "abandoned", "demolished", "was")
+from kinds import OSM_SHOP, OSM_THEATRE, OSM_DAYCARE, OSM_MARKET   # bookstores, video/game/collector shops, flea markets, theaters, daycares (Dec 2026)
+STA = f"{OSM_THEATRE}|{OSM_DAYCARE}|{OSM_MARKET}"
 def Q(b):
     parts = ['nwr["natural"="cave_entrance"]', 'nwr["historic"="castle"]', 'nwr["building"="castle"]']
     for k in LK:
         parts += [f'nwr["{k}:leisure"~"^({REC}|summer_camp)$"]', f'nwr["{k}:amenity"~"^(community_centre|gym|social_centre)$"]', f'nwr["{k}:shop"="fitness"]',
                   f'nwr["{k}:club"]', f'nwr["{k}:tourism"~"^(camp_site|wilderness_hut|alpine_hut|museum|gallery)$"]',
-                  f'nwr["{k}:amenity"~"^(library|arts_centre|archive|place_of_worship|monastery)$"]', f'nwr["{k}:amenity"~"^({NL})$"]', f'nwr["{k}:shop"="erotic"]', f'nwr["{k}:building"~"^(church|chapel|cathedral|monastery|convent|temple|synagogue|mosque|museum|library)$"]']
+                  f'nwr["{k}:amenity"~"^(library|arts_centre|archive|place_of_worship|monastery)$"]', f'nwr["{k}:amenity"~"^({NL})$"]', f'nwr["{k}:shop"="erotic"]', f'nwr["{k}:shop"~"^({OSM_SHOP})$"]', f'nwr["{k}:amenity"~"^({STA})$"]', f'nwr["{k}:building"~"^(church|chapel|cathedral|monastery|convent|temple|synagogue|mosque|museum|library)$"]']
     parts += [f'nwr["leisure"~"^({REC}|summer_camp)$"]["disused"="yes"]', f'nwr["leisure"~"^({REC}|summer_camp)$"]["abandoned"="yes"]', 'nwr["amenity"="community_centre"]["disused"="yes"]',
               'nwr["club"]["disused"="yes"]', 'nwr["club"]["abandoned"="yes"]', 'nwr["amenity"="social_centre"]["disused"="yes"]',
               'nwr["building"~"^(construction|unfinished)$"]["abandoned"="yes"]', f'nwr["amenity"~"^({NL})$"]["disused"="yes"]', f'nwr["amenity"~"^({NL})$"]["abandoned"="yes"]',
-              'nwr["shop"="erotic"]["disused"="yes"]',
+              'nwr["shop"="erotic"]["disused"="yes"]', f'nwr["shop"~"^({OSM_SHOP})$"]["disused"="yes"]', f'nwr["shop"~"^({OSM_SHOP})$"]["abandoned"="yes"]',
+              f'nwr["amenity"~"^({STA})$"]["disused"="yes"]', f'nwr["amenity"~"^({STA})$"]["abandoned"="yes"]',
               'nwr["man_made"~"^(mast|tower|communications_tower)$"]["disused"="yes"]', 'nwr["man_made"~"^(mast|tower|communications_tower)$"]["abandoned"="yes"]',
               'nwr["tourism"~"^(museum|gallery)$"]["disused"="yes"]', 'nwr["amenity"~"^(library|arts_centre|place_of_worship|monastery)$"]["disused"="yes"]',
               'nwr["amenity"~"^(library|arts_centre|place_of_worship|monastery)$"]["abandoned"="yes"]', 'nwr["building"~"^(church|chapel|cathedral|monastery|convent)$"]["abandoned"="yes"]']
@@ -47,6 +50,7 @@ def kind_of(t):
     v = " ".join(f"{k}={x}" for k, x in t.items()).lower()
     for k, rx in (("sport", "golf_course|stadium|track|horse_riding|swimming_pool|pitch|marina|racetrack|sports_centre|ice_rink"),
                   ("unfinished", "building=construction|unfinished"), ("nightlife", "amenity=(bar|pub|nightclub|stripclub|biergarten|casino|swingerclub|love_hotel|brothel|music_venue)|shop=erotic"), ("tower", "mast|communications_tower|man_made=tower"),
+                  ("daycare", "amenity=(kindergarten|childcare)"), ("theatre", "amenity=(cinema|theatre)"), ("market", "amenity=marketplace"), ("shop", f"shop=({OSM_SHOP})"),
                   ("collection", "museum|gallery|library|arts_centre|archive"), ("worship", "place_of_worship|monastery|church|chapel|cathedral|convent|synagogue|temple|mosque"),
                   ("camp", "summer_camp|camp_site|wilderness_hut|alpine_hut|club=scout"), ("lodge", "club=|social_centre|freemasonry|veterans"), ("cave", "cave_entrance"), ("castle", "castle"), ("rink", "ice_rink|skating"), ("waterpark", "water_park"),
                   ("play", "trampoline|indoor_play|playground|amusement_arcade|miniature_golf|adult_gaming"), ("bowling", "bowling"),

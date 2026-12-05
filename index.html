@@ -169,7 +169,7 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
    <div class="sec"><h2>Refuge rating <button type="button" class="cby" data-cby="tier">Colour dots by this</button></h2>
     <div class="chips" id="tiers"></div>
     <p class="note">A theoretical score based only on mapped surroundings: fresh water nearby, woods and distance from dense settlement, a town 3 to 12 km away for supplies, and standing shelter. Contaminated, mined or military ground is rated Hazardous whatever else it offers. Protected-area boundaries such as the Pinelands and Catskill Park include private land.</p></div>
-   <div class="sec"><h2>What it was <button type="button" class="cby" data-cby="cat">Colour dots by this</button></h2><p class="note" style="margin:0 0 8px">Tap a chip to show only that kind; tap more to add them. “All” brings every kind back.</p><div class="chips" id="cats"></div>
+   <div class="sec"><h2>What it was <button type="button" class="cby" data-cby="cat">Colour dots by this</button></h2><p class="note" style="margin:0 0 8px">Tap a chip to hide or show that kind; the others stay as they are. Press and hold (or right-click) a chip to show only that kind. “All” brings every kind back.</p><div class="chips" id="cats"></div>
    <details class="more" id="hidBox"><summary>Contamination and waste records <small>(off by default)</small></summary><p class="note">Superfund sites, brownfields, contaminated-site lists and landfills. There are many of them, so they are hidden unless you turn them on here.</p><div class="chips" id="hidCats"></div></details></div>
    <div class="sec"><h2>Town trend <button type="button" class="cby" data-cby="tt">Colour dots by this</button></h2><div class="chips" id="tts"></div><p class="note">Shrinking town: the town or township lost 10% or more of its people from 2000 to 2020, or 5% or more and is still losing people (Census counts and estimates). US only.</p></div>
    <div class="sec"><h2>Size <button type="button" class="cby" data-cby="sz">Colour dots by this</button></h2><div class="chips" id="szs"></div><p class="note">From the largest building at the spot (Overture footprints) or the site acreage. Small: under 1,000 m² and 2 acres. Medium: to 5,000 m² or 10 acres. Large: to 20,000 m² or 100 acres. Huge: bigger.</p></div>
@@ -214,7 +214,10 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
     <ul class="list" id="subList"></ul>
     <div id="nIO" hidden><textarea id="nPaste" rows="5" placeholder="Paste exported notes here, or choose the file below."></textarea><div class="row" style="margin-top:6px"><button class="btn" id="nDoImport" type="button">Add these notes</button><button class="btn ghost" id="nFile" type="button">Choose a file</button><button class="btn ghost" id="nCopy" type="button" hidden>Copy</button></div><p class="note" id="nIOnote"></p></div>
    </div>
-   <div class="sec" id="lookSec"><h2>Look</h2>
+   <div class="sec" id="savedSec"><h2>Saved places</h2><p class="note" style="margin:0 0 6px">Press and hold (or right-click) any place in a list to save it, hide it, mark it or add a note.</p><ul class="list" id="savedList"></ul>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="svCopy">Copy as text</button><button class="btn ghost" type="button" id="svGpx">Download GPX (GPS units)</button></div>
+    <p class="note" id="hidNote" hidden></p></div>
+   <div class="sec" id="lookSec"><h2>Map style and skins</h2><div id="skinGrid" class="skinGrid" role="group" aria-label="Skins"></div>
     <select id="skin" aria-label="Colour scheme"><optgroup label="Everyday"><option value="">Paper (follows the device’s light or dark setting)</option><option value="day">Paper, always light</option><option value="night">Night</option><option value="oled">Dark, true black (saves battery on OLED screens)</option></optgroup>
      <optgroup label="Found" id="skinFound" hidden></optgroup>
      <optgroup label="Low light"><option value="lamp">Lamplight (backlit wall-map glow)</option><option value="astro">Astronomy red (keeps night vision)</option></optgroup>
@@ -256,6 +259,7 @@ const STN={'New Jersey':'NJ'};
 let META,REGIONS=[],LBL=[],CELLS=[],SITES=[],LINES=null,BASE=null,markers=[],sel=null,selRing=null;
 const store={get(k,d){try{const v=localStorage.getItem('decay.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('decay.'+k,JSON.stringify(v))}catch(e){}}};
 let NOTES=store.get('notes',{})||{};
+const PK=s=>s.a.toFixed(5)+','+s.o.toFixed(5),SAVED=new Map(Object.entries(store.get('savedP',{})||{})),HIDP=new Set(store.get('hidP',[])||[]);
 const STNAME={NJ:'New Jersey',NY:'New York',PA:'Pennsylvania',DE:'Delaware',MD:'Maryland',DC:'District of Columbia',CT:'Connecticut',RI:'Rhode Island',MA:'Massachusetts',VT:'Vermont',NH:'New Hampshire',ME:'Maine',QC:'Quebec',NB:'New Brunswick',NS:'Nova Scotia',PE:'Prince Edward Island',NL:'Newfoundland and Labrador'};
 const AREAS={'r:mid':['Mid-Atlantic',['NJ','NY','PA','DE','MD','DC']],'r:ne':['New England',['CT','RI','MA','VT','NH','ME']],'r:ca':['Eastern Canada',['QC','NB','NS','PE','NL']]};
 const inArea=st=>F.area===''||(F.area.startsWith('r:')?AREAS[F.area][1].includes(st):F.area===st);
@@ -378,7 +382,7 @@ function dotHit(cp){if(!dotVis.length)return -1;const lp=map.containerPointToLay
  for(let j=0;j<dotVis.length;j+=3){const dx=dotVis[j+1]-lp.x,dy=dotVis[j+2]-lp.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=dotVis[j]}}return best}
 function restyle(){P=C();drawVap();drawDots();drawBase();drawLines();if(sel!=null)ring()}
 const HIDDEN=new Set(['contam','brownfield','landfill']);  // record layers kept off unless turned on
-function pass(s){if(MODE==='v')return false;if(F.hideMine&&NOTES[s.i]&&(NOTES[s.i].v==='inuse'||NOTES[s.i].v==='demolished'))return false;if(!F.tiers[s.r]||!F.cond[s.cd||0]||!F.lp[s.lp||0]||(F.sz&&F.sz.length&&!F.sz[s.sz??4])||(F.tt&&F.tt.length&&!F.tt[s.tt??2]))return false;if(!F.cats[s.c]||!F.states[s.s])return false;if(F.county!==''&&s.k!==+F.county)return false;if(F.area!==''&&!inArea(META.counties[s.k].st))return false;
+function pass(s){if(MODE==='v')return false;if(HIDP.size&&HIDP.has(PK(s)))return false;if(F.hideMine&&NOTES[s.i]&&(NOTES[s.i].v==='inuse'||NOTES[s.i].v==='demolished'))return false;if(!F.tiers[s.r]||!F.cond[s.cd||0]||!F.lp[s.lp||0]||(F.sz&&F.sz.length&&!F.sz[s.sz??4])||(F.tt&&F.tt.length&&!F.tt[s.tt??2]))return false;if(!F.cats[s.c]||!F.states[s.s])return false;if(F.county!==''&&s.k!==+F.county)return false;if(F.area!==''&&!inArea(META.counties[s.k].st))return false;
  if(F.q){const h=(s._h||(s._h=[s.n,s.l,s.d,META.counties[s.k].n,META.counties[s.k].st].join(' ').toLowerCase()));for(const w of F.q.split(/\s+/))if(w&&!h.includes(w))return false}return true}
 let shown=[];
 function applyFilter(){if(F.q&&!ALLN){$('#listH').textContent='Loading names for search…';allNames().then(applyFilter).catch(()=>{$('#listH').textContent='Could not load names for search.'});return}
@@ -394,7 +398,11 @@ function chips(){const cc=META.cats.map(()=>0),sc=META.states.map(()=>0),tc=META
  $('#tiers').innerHTML=META.tiers.map((l,i)=>`<button type="button" class="chip" data-t="${i}" aria-pressed="${!!F.tiers[i]}"><span class="dot" style="color:var(--t${i});background:var(--t${i})"></span>${esc(l)} <small>${fmt(tc[i])}</small></button>`).join('')+allBtn(F.tiers,'t');
  document.querySelectorAll('[data-cby]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cby===F.mode)));
  const chipC=([k,l],i)=>`<button type="button" class="chip" data-c="${i}" aria-pressed="${!!F.cats[i]}"><span class="dot" style="color:var(--c${i});background:var(--c${i})"></span>${esc(l)} <small>${fmt(cc[i])}</small></button>`;
- $('#cats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?'':chipC(c,i)).join('')+(META.cats.some((c,i)=>!HIDDEN.has(c[0])&&!F.cats[i])?'<button type="button" class="chip all" data-all="c">All</button>':'');$('#hidCats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?chipC(c,i):'').join('');
+ const CG=[['Buildings',['building','house','mansion','farm','church','school','daycare','hospital','civic','institution','campus','public']],['Shops, bars and venues',['business','closedbiz','shop','nightlife','theatre','collection','amuse','recreation','ski']],['Camps and open land',['youth','camp','preserve','garden','orchard','cave','cemetery']],['Industry, transport and military',['industry','mine','power','water','transport','military']],['Ruins, wrecks and lost places',['ruins','lost','wreck','oddity','list']]];
+ const cgIdx=META.cats.map((c,i)=>i).filter(i=>!HIDDEN.has(META.cats[i][0])),used=new Set();
+ const grp=CG.map(([g,ks])=>[g,ks.map(k=>META.cats.findIndex(c=>c[0]===k)).filter(i=>i>=0&&!HIDDEN.has(META.cats[i][0])&&(used.add(i),1))]);
+ const rest=cgIdx.filter(i=>!used.has(i));if(rest.length)grp.push(['Other',rest]);
+ $('#cats').innerHTML=grp.filter(g=>g[1].length).map(([g,ix],gi)=>{const on=ix.filter(i=>F.cats[i]).length;return `<div class="cg"><button type="button" class="cgh" data-cg="${ix.join(',')}" title="Turn this whole group on or off">${esc(g)} <small>${on===ix.length?'all on':on?on+' of '+ix.length+' on':'off'}</small></button><div class="chips">${ix.map(i=>chipC(META.cats[i],i)).join('')}</div></div>`}).join('')+(META.cats.some((c,i)=>!HIDDEN.has(c[0])&&!F.cats[i])?'<button type="button" class="chip all" data-all="c">All</button>':'');$('#hidCats').innerHTML=META.cats.map((c,i)=>HIDDEN.has(c[0])?chipC(c,i):'').join('');
  $('#states').innerHTML=META.states.map((k,i)=>`<button type="button" class="chip" data-s="${i}" aria-pressed="${!!F.states[i]}">${cdot('st',i)}${esc(STATE_L[k]||k)} <small>${fmt(sc[i])}</small></button>`).join('')+allBtn(F.states,'s');
 }
 let HOLD=false;function holdList(on){HOLD=on;$('#listHold').hidden=!on}
@@ -405,7 +413,7 @@ function listView(force){const b=map.getBounds();const inV=shown.filter(i=>b.con
  const pick=base.slice().sort(F.mode==='tier'?(x,y)=>(SITES[x].r===4)-(SITES[y].r===4)||SITES[y].rs-SITES[x].rs:(x,y)=>((SITES[y].n?1:0)-(SITES[x].n?1:0))||(SITES[x].l>SITES[y].l?1:-1));
  $('#listH').textContent=(F.q?'Search results':near?'Near the center of the view':'In this view')+(F.mode==='tier'?', best rated first':'');
  const cap=innerWidth<760?50:150,top=pick.slice(0,cap);{const w=namesFor(top);if(w)w.then(()=>listView(true)).catch(()=>{})}
- $('#list').innerHTML=top.map(i=>{const s=SITES[i],c=META.counties[s.k];return `<li><button type="button" data-i="${i}"><span class="dot" style="background:var(${cvar(VAL[F.mode]?F.mode:'cat',VAL[VAL[F.mode]?F.mode:'cat'](s))})"></span><span><span class="t">${esc(s.n||s.l)}</span><br><span class="s">${esc(s.n?s.l+' · ':'')}${esc(s.d?s.d+' · ':'')}${esc(c.n)}, ${esc(c.st)}${F.mode==='tier'?' · '+esc(META.tiers[s.r])+' '+s.rs:''}</span></span></button></li>`}).join('')||'<li class="note" style="padding:10px 0">Nothing here with these filters. Zoom out or turn categories back on.</li>';
+ $('#list').innerHTML=top.map(i=>{const s=SITES[i],c=META.counties[s.k];return `<li><button type="button" data-i="${i}"><span class="dot" style="background:var(${cvar(VAL[F.mode]?F.mode:'cat',VAL[VAL[F.mode]?F.mode:'cat'](s))})"></span><span><span class="t">${SAVED.size&&SAVED.has(PK(s))?'★ ':''}${esc(s.n||s.l)}</span><br><span class="s">${esc(s.n?s.l+' · ':'')}${esc(s.d?s.d+' · ':'')}${esc(c.n)}, ${esc(c.st)}${F.mode==='tier'?' · '+esc(META.tiers[s.r])+' '+s.rs:''}</span></span></button></li>`}).join('')||'<li class="note" style="padding:10px 0">Nothing here with these filters. Zoom out or turn categories back on.</li>';
  $('#listMore').textContent=pick.length>cap?`Showing ${cap} of ${fmt(pick.length)}. Zoom in to narrow the list.`:'';
 }
 function ring(){if(selRing)map.removeLayer(selRing);const s=SITES[sel];selRing=L.circleMarker([s.a,s.o],{renderer:ptR,radius:rad()+7,color:P.ink,weight:2.5,fill:false,interactive:false}).addTo(map)}
@@ -467,7 +475,7 @@ const FK={z:'sz',tt:'tt',p:'lp',d:'cond',t:'tiers',c:'cats',s:'states'};
 function tg(k,i){const a=F[FK[k]],free=j=>k!=='c'||!HIDDEN.has(META.cats[j][0]);
  if(k==='c'&&!free(i)){a[i]=!a[i];return}
  const idx=a.map((_,j)=>j).filter(free);
- if(idx.every(j=>a[j])){idx.forEach(j=>a[j]=false);a[i]=true}else{a[i]=!a[i];if(!idx.some(j=>a[j]))idx.forEach(j=>a[j]=true)}}
+ a[i]=!a[i];if(!idx.some(j=>a[j]))idx.forEach(j=>a[j]=true)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-z],[data-tt],[data-p],[data-d],[data-t],[data-c],[data-s],[data-all],[data-cby],[data-i],[data-ni],[data-copy],.x');if(!t)return;
  const d=t.dataset;
  for(const k of ['z','tt','p','d','t','c','s'])if(d[k]!=null&&!t.closest('#list')){holdList(false);tg(k,+d[k]);applyFilter();return}
@@ -878,7 +886,118 @@ if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.se
  status();
  $('#offJump').onclick=()=>{sec.scrollIntoView({behavior:'smooth',block:'start'});sec.animate([{background:'var(--chip)'},{background:'transparent'}],{duration:1600})};
 })();
+window.ATLAS={F,get META(){return META},HIDDEN,applyFilter,holdList,SKINS,get SITES(){return SITES},get NOTES(){return NOTES},SAVED,HIDP,PK,store,saveNotes,select,idxOf,NV,names,detail};
 }
 </script>
+
+<style>
+.jump{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 0;background:var(--bg,#fff);border-bottom:1px solid var(--rule,#ccc);margin-bottom:6px}
+.jump button{font:inherit;font-size:13px;padding:6px 6px;min-height:36px;border:1px solid var(--rule,#999);background:transparent;color:inherit;border-radius:6px;cursor:pointer}
+.jump button[aria-selected=true]{background:var(--ink,#000);color:var(--bg,#fff);border-color:var(--ink,#000);font-weight:700}
+.side.vapmode .jump{display:none}
+.skinGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:0 0 10px}
+.skinGrid button{font:inherit;font-size:12px;text-align:left;padding:0;border:2px solid var(--rule,#999);border-radius:6px;overflow:hidden;cursor:pointer;background:none;color:inherit}
+.skinGrid button[aria-pressed=true]{border-color:var(--link,#06c);box-shadow:0 0 0 2px var(--link,#06c)}
+.skinGrid .sw{display:flex;height:34px}.skinGrid .sw i{flex:1}.skinGrid .sw i:first-child{flex:3}.skinGrid span{display:block;padding:4px 6px;line-height:1.2}
+.sec>h2:first-child{cursor:pointer}.sec>h2:first-child::before{content:"▾ ";font-size:.8em;opacity:.6}
+.sec.shut>h2:first-child::before{content:"▸ "}.sec.shut>:not(h2:first-child){display:none!important}
+.sec.flash{outline:2px solid var(--link,#06c);outline-offset:4px;transition:outline-color 1s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2000;background:var(--card,#fff);color:var(--ink,#000);border-top:2px solid var(--ink,#000);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.35);max-width:560px;margin:0 auto}
+.sheet .sh{margin:0 0 8px;font-weight:700}.sheet .sh small{font-weight:400;color:var(--mute)}.sheet .sb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sheet .sb>*{font:inherit;font-size:13px;padding:9px 6px;min-height:40px;border:1px solid var(--rule,#999);border-radius:6px;background:var(--chip,#eee);color:inherit;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+#cats{display:block}#cats .chip,#hidCats .chip{font-size:13px;padding:5px 9px;min-height:32px;text-align:left}.cg{margin:0 0 10px}.cgh{display:block;width:100%;text-align:left;font:inherit;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:none;border:0;border-bottom:1px dotted var(--rule);padding:4px 0;margin:0 0 6px;cursor:pointer}.cgh small{font-weight:400;text-transform:none;letter-spacing:0;margin-left:6px}
+.styleBtn{position:absolute;right:10px;bottom:110px;z-index:900;font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--rule,#999);background:var(--bg,#fff);color:inherit;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+</style>
+<script>
+(function(){
+ const sp=document.querySelector('.scrollp');if(!sp)return;
+ const secOf=sel=>{const e=document.querySelector(sel);return e&&(e.classList.contains('sec')?e:e.closest('.sec'))};
+ // tabs: one group of controls at a time instead of one long scroll
+ const TABS=[['find','Find and list',['#q','#area','#listH']],['filter','Filters',['#tiers','#cats','#tts','#szs','#lps','#conds','#states']],['layers','Layers',['#lStreets']],['route','★ Saved, route',['#savedSec','#routeSec','#notesSec']],['style','🎨 Map style',['#lookSec']],['off','Offline',['#offSec']]];
+ const tabOf={};TABS.forEach(([id,,sels])=>sels.forEach(q=>{const s=secOf(q);if(s){s.dataset.tab=id;tabOf[q]=id}}));
+ const bar=document.createElement('div');bar.className='jump';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Controls');
+ TABS.forEach(([id,l])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.tabBtn=id;b.textContent=l;b.onclick=()=>show(id,true);bar.appendChild(b)});
+ sp.insertBefore(bar,sp.firstChild);
+ const tcss=document.createElement('style');sp.classList.add('tabbed');tcss.textContent=TABS.map(([id])=>`.tabbed[data-tab=${id}] .sec[data-tab]:not([data-tab=${id}])`).join(',')+'{display:none}';document.head.appendChild(tcss);
+ function show(id,scroll){sp.dataset.tab=id;if(id==='route')setTimeout(renderSaved);try{localStorage.setItem('sideTab',id)}catch(e){}bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tabBtn===id));if(scroll&&bar.getBoundingClientRect().top<0)bar.scrollIntoView({block:'start'})}
+ let t0='find';try{t0=localStorage.getItem('sideTab')||'find'}catch(e){}if(!TABS.some(t=>t[0]===t0))t0='find';show(t0);
+ function go(sel){const s=secOf(sel);if(!s)return;if(s.dataset.tab)show(s.dataset.tab);s.classList.remove('shut');save();s.scrollIntoView({behavior:'smooth',block:'start'});s.classList.add('flash');setTimeout(()=>s.classList.remove('flash'),1200)}
+ window.atlasGo=go;const oj=document.getElementById('offJump');if(oj)oj.onclick=()=>go('#offSec');
+ // typing a search shows the list right under it
+ document.getElementById('q')?.addEventListener('input',()=>{if(sp.dataset.tab!=='find')show('find')});
+ // collapsible sections, remembered per device
+ const secs=[...sp.querySelectorAll(':scope > .sec')].filter(s=>s.querySelector(':scope>h2:first-child'));
+ const key=s=>(s.querySelector(':scope>h2').childNodes[0]||{}).textContent?.trim()||s.id;
+ let shut;try{shut=JSON.parse(localStorage.getItem('secShut')||'null')}catch(e){}
+ if(!shut)shut=['Town trend','Size','Location precision','Condition','How it is recorded','Along a route','Your notes','Use without internet'];
+ secs.forEach(s=>{if(shut.includes(key(s)))s.classList.add('shut');s.querySelector(':scope>h2').addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))return;s.classList.toggle('shut');save()})});
+ function save(){try{localStorage.setItem('secShut',JSON.stringify(secs.filter(s=>s.classList.contains('shut')).map(key)))}catch(e){}}
+ // skins as a grid of swatches (the drop-down stays for keyboards and screen readers)
+ const sel=document.getElementById('skin'),grid=document.getElementById('skinGrid');
+ function skinGrid(){if(!sel||!grid)return;const SK=(window.ATLAS||{}).SKINS||{};
+  const opts=[...sel.querySelectorAll('optgroup:not([hidden]) option')];
+  grid.innerHTML=opts.map(o=>{const v=o.value,k=SK[v]||{},dark=k.theme==='dark'||(v===''&&matchMedia('(prefers-color-scheme:dark)').matches)||v==='night';
+   const c=[k.bg||(dark?'#15171a':'#f6f3ec'),k.land||(dark?'#23262b':'#ece6d6'),k.water||(dark?'#16283a':'#b9d3e6'),k.trunk||k.road||(dark?'#777':'#c8452c'),k.ink||(dark?'#eee':'#111')];
+   const name=o.textContent.replace(/\s*\(.*\)\s*$/,'').replace(/…$/,'');
+   return `<button type="button" data-skin-v="${v}" aria-pressed="${sel.value===v}" title="${o.textContent.replace(/"/g,'&quot;')}"><div class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</div><span>${name}</span></button>`}).join('')}
+ grid?.addEventListener('click',e=>{const b=e.target.closest('[data-skin-v]');if(!b)return;sel.value=b.dataset.skinV;sel.dispatchEvent(new Event('change'));skinGrid()});
+ sel?.addEventListener('change',()=>setTimeout(skinGrid));skinGrid();
+ // ---- list management: press and hold (or right-click) a place in any list ----
+ const A=()=>window.ATLAS;const sheet=document.createElement('div');sheet.className='sheet';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Place actions');document.body.appendChild(sheet);
+ const byKey=k=>{const a=A(),[la,lo]=k.split(',').map(Number);const S=a.SITES;for(let i=0;i<S.length;i++)if(Math.abs(S[i].a-la)<6e-6&&Math.abs(S[i].o-lo)<6e-6)return i;return null};
+ const idxFrom=b=>b.dataset.i!=null?+b.dataset.i:b.dataset.ni!=null?A().idxOf(b.dataset.ni):b.dataset.sv!=null?byKey(b.dataset.sv):null;
+ function persist(){const a=A();a.store.set('savedP',Object.fromEntries(a.SAVED));a.store.set('hidP',[...a.HIDP])}
+ async function openSheet(i){const a=A(),x=a.SITES[i];if(!x)return;try{await Promise.all([a.detail(x.k),a.names(x._cell)])}catch(e){}
+  const k=a.PK(x),sv=a.SAVED.has(k),n=x.i!=null?a.NOTES[x.i]:null;
+  sheet.innerHTML=`<p class="sh">${(x.n||x.l||'Place').replace(/</g,'&lt;')}${n?` <small>· your note: ${a.NV[n.v]||n.v}</small>`:''}</p><div class="sb">
+  <button data-act="save">${sv?'☆ Remove from saved':'★ Save'}</button><button data-act="show">◎ Show on map</button><button data-act="note">✎ ${n?'Edit note':'Add a note'}</button>
+  <button data-act="q:abandoned">Still abandoned</button><button data-act="q:demolished">Gone or demolished</button><button data-act="q:inuse">In use now</button>
+  <button data-act="hide">🚫 Hide from map</button><button data-act="copy">⧉ Copy coordinates</button><a data-act="dir" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.a.toFixed(5)},${x.o.toFixed(5)}">↗ Directions</a>
+  ${n?'<button data-act="unnote">Remove note</button>':''}<button data-act="close">Close</button></div>`;
+  sheet.dataset.i=i;sheet.hidden=false;sheet.querySelector('button').focus()}
+ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=A(),i=+sheet.dataset.i,x=a.SITES[i],act=b.dataset.act;if(!x){sheet.hidden=true;return}const k=a.PK(x),id=x.i;
+  if(act==='dir'){sheet.hidden=true;return}
+  if(act==='save'){a.SAVED.has(k)?a.SAVED.delete(k):a.SAVED.set(k,x.n||x.l||'');persist();a.applyFilter();renderSaved()}
+  else if(act==='hide'){a.HIDP.add(k);a.SAVED.delete(k);persist();a.applyFilter();renderSaved()}
+  else if(act==='show'){if(innerWidth<760)document.querySelector('.map').scrollIntoView({behavior:'smooth'});a.select(i,true)}
+  else if(act==='note'){a.select(i,true);setTimeout(()=>{const d=document.querySelector('#card .mynote');if(d){d.open=true;d.scrollIntoView({block:'center'});document.getElementById('nT')?.focus()}},700)}
+  else if(act.startsWith('q:')&&id!=null){const o=a.NOTES[id]||{tags:[],t:''};a.NOTES[id]=Object.assign(o,{v:act.slice(2),d:new Date().toISOString().slice(0,10),n:x.n||x.l,a:+x.a.toFixed(6),o:+x.o.toFixed(6)});delete a.NOTES[id].sent;a.saveNotes();a.applyFilter()}
+  else if(act==='unnote'&&id!=null){delete a.NOTES[id];a.saveNotes();a.applyFilter()}
+  else if(act==='copy'){navigator.clipboard?.writeText(x.a.toFixed(5)+', '+x.o.toFixed(5))}
+  sheet.hidden=true});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)sheet.hidden=true});
+ const LSEL='#list [data-i],#notesList [data-ni],#savedList [data-sv]';let lt=null,lheld=false;
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest(LSEL);if(!b)return;lheld=false;lt=setTimeout(()=>{const i=idxFrom(b);if(i!=null){lheld=true;openSheet(i)}},550)});
+ ['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,e=>{if(ev!=='pointermove'||Math.abs(e.movementY)>4||Math.abs(e.movementX)>4)clearTimeout(lt)}));
+ document.addEventListener('click',e=>{if(lheld&&e.target.closest(LSEL)){e.stopImmediatePropagation();e.preventDefault();lheld=false}},true);
+ document.addEventListener('contextmenu',e=>{const b=e.target.closest(LSEL);if(!b)return;const i=idxFrom(b);if(i!=null){e.preventDefault();openSheet(i)}});
+ // saved list
+ function renderSaved(){const a=A(),ul=document.getElementById('savedList');if(!ul||!a)return;
+  ul.innerHTML=[...a.SAVED].map(([k,n])=>`<li><button type="button" data-sv="${k}"><span class="dot" style="background:var(--link)"></span><span><span class="t">★ ${String(n||'Saved place').replace(/</g,'&lt;')}</span><br><span class="s">${k.replace(',',', ')}</span></span></button></li>`).join('')||'<li class="note" style="padding:6px 0">Nothing saved yet.</li>';
+  const hn=document.getElementById('hidNote');hn.hidden=!a.HIDP.size;hn.innerHTML=a.HIDP.size?`${a.HIDP.size} place${a.HIDP.size>1?'s':''} hidden from the map. <button type="button" id="hidAll">Show them again</button>`:'';
+  const ha=document.getElementById('hidAll');if(ha)ha.onclick=()=>{a.HIDP.clear();persist();a.applyFilter();renderSaved()}}
+ document.getElementById('savedList')?.addEventListener('click',e=>{if(lheld)return;const b=e.target.closest('[data-sv]');if(!b)return;const i=byKey(b.dataset.sv);if(i==null)return;if(innerWidth<760)document.querySelector('.map').scrollIntoView({behavior:'smooth'});A().select(i,true)});
+ const svList=()=>[...A().SAVED].map(([k,n])=>{const[a,o]=k.split(',');return{n,a,o}});
+ document.getElementById('svCopy')?.addEventListener('click',e=>{const t=svList().map(x=>x.n+'\t'+x.a+', '+x.o).join('\n');navigator.clipboard?.writeText(t).then(()=>e.target.textContent='Copied',()=>{})});
+ document.getElementById('svGpx')?.addEventListener('click',()=>{const x=s=>String(s).replace(/[<&"]/g,c=>({'<':'&lt;','&':'&amp;','"':'&quot;'}[c]));
+  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Decay Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n`+svList().map(p=>`<wpt lat="${p.a}" lon="${p.o}"><name>${x(p.n)}</name></wpt>`).join('\n')+`\n</gpx>\n`;
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));l.download='decay-atlas-saved.gpx';document.body.appendChild(l);l.click();l.remove()});
+ renderSaved();
+ // visible style button on the map
+ const m=document.querySelector('main.map');if(m){const b=document.createElement('button');b.type='button';b.className='styleBtn';b.textContent='🎨 Map style';
+  b.onclick=()=>go('#lookSec');m.appendChild(b)}
+ // press-and-hold or right-click a chip: show only that one
+ const MAP={z:'sz',tt:'tt',p:'lp',d:'cond',t:'tiers',c:'cats',s:'states'};let tmr=null,held=false;
+ function only(t){const A=window.ATLAS;if(!A)return false;for(const k in MAP){if(t.dataset[k]==null)continue;const a=A.F[MAP[k]],i=+t.dataset[k];if(!a)return false;
+   a.forEach((_,j)=>{if(k!=='c'||!A.HIDDEN.has(A.META.cats[j][0]))a[j]=(j===i)});A.holdList(false);A.applyFilter();return true}return false}
+ document.addEventListener('pointerdown',e=>{const t=e.target.closest('.chip');if(!t||t.closest('#list'))return;held=false;tmr=setTimeout(()=>{held=only(t)},550)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(tmr)));
+ document.addEventListener('click',e=>{if(held&&e.target.closest('.chip')){e.stopImmediatePropagation();e.preventDefault();held=false}},true);
+ document.addEventListener('contextmenu',e=>{const t=e.target.closest('.chip');if(t&&only(t))e.preventDefault()});
+ // tap a group heading in "What it was": turn the whole group on (or off, if it is all on)
+ document.addEventListener('click',e=>{const h=e.target.closest('[data-cg]');if(!h)return;const A=window.ATLAS;if(!A)return;const ix=h.dataset.cg.split(',').map(Number);const all=ix.every(i=>A.F.cats[i]);ix.forEach(i=>A.F.cats[i]=!all);A.holdList(false);A.applyFilter()});
+})();
+</script>
+<script src="https://myceliation.github.io/retrovox/readaloud.js" defer></script>
 </body>
 </html>

@@ -17,6 +17,9 @@ if "cave" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["cave", "Cav
 if "wreck" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["wreck", "Ship hulks, wrecks, railcars and junkyards"])
 if "collection" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["collection", "Museums, libraries, archives and collections"])
 if "nightlife" not in [k for k, _ in meta["cats"]]: meta["cats"].append(["nightlife", "Bars, nightclubs, strip clubs and adult venues"])
+from kinds import NEW_CATS
+for _k, _l in NEW_CATS:   # bookstores, video and collector shops, flea markets; theaters; daycares (December 2026)
+    if _k not in [k for k, _ in meta["cats"]]: meta["cats"].append([_k, _l])
 for c in meta["cats"]:
     if c[0] == "amuse": c[1] = "Amusement parks, rinks, play centers, gyms and venues"
     if c[0] == "mansion": c[1] = "Mansions, estates and castles"
@@ -25,6 +28,8 @@ for c in meta["cats"]:
 CD = {c: meta["cond"].index(c) for c in meta["cond"]}; CI = {k: i for i, (k, _) in enumerate(meta["cats"])}; SI = {k: i for i, k in enumerate(meta["states"])}
 for _x in S:   # closed bars and clubs marked by add_layers.py move to their own category
     if _x.pop("_night", 0): _x["c"] = CI["nightlife"]
+    _sb = _x.pop("_sub", None)
+    if _sb in CI: _x["c"] = CI[_sb]
 REGION = pickle.load(open("raw/region.pkl", "rb")); T = STRtree([c["poly"] for c in REGION])
 def county(lat, lon):
     p = Point(lon, lat)
@@ -56,7 +61,7 @@ if os.path.exists("raw/status.json"):
                      "cd": CD[cd], "lp": 0, "l": lab, "n": r["addr"], "x": {k: v for k, v in {"Record": r["detail"], "Date": r["date"] or None, "City": r["city"]}.items() if v},
                      "src": r["src"]}, r["city"] + " " + r["kind"])
 # Extra classes (fetch_more_classes.py): caves, castles, and closed rinks, play centers, water parks, bowling alleys, gyms, rec centers
-MK = {"sport": ("recreation", "Former sports ground, golf course, pool or track", None), "unfinished": ("building", "Unfinished building (construction stopped)", None), "tower": ("power", "Disused tower or mast", None), "collection": ("collection", "Museum, library, archive or gallery", None), "nightlife": ("nightlife", "Bar, nightclub, strip club or adult venue", None), "worship": ("church", "Church, chapel, convent or other religious building", None), "camp": ("youth", "Youth, scout or church camp", None), "lodge": ("institution", "Lodge, club or social hall", None), "bunker": ("military", "Bunker", None), "cave": ("cave", "Cave entrance", "Caves and rock shelters"), "castle": ("mansion", "Castle", None), "rink": ("amuse", "Roller or ice rink", None),
+MK = {"sport": ("recreation", "Former sports ground, golf course, pool or track", None), "unfinished": ("building", "Unfinished building (construction stopped)", None), "tower": ("power", "Disused tower or mast", None), "collection": ("collection", "Museum, library, archive or gallery", None), "nightlife": ("nightlife", "Bar, nightclub, strip club or adult venue", None), "shop": ("shop", "Bookstore, video, game, record or collector shop", None), "market": ("shop", "Flea market or marketplace", None), "theatre": ("theatre", "Theater or cinema", None), "daycare": ("daycare", "Daycare or preschool", None), "adult": ("nightlife", "Adult store", None), "worship": ("church", "Church, chapel, convent or other religious building", None), "camp": ("youth", "Youth, scout or church camp", None), "lodge": ("institution", "Lodge, club or social hall", None), "bunker": ("military", "Bunker", None), "cave": ("cave", "Cave entrance", "Caves and rock shelters"), "castle": ("mansion", "Castle", None), "rink": ("amuse", "Roller or ice rink", None),
       "waterpark": ("amuse", "Water park", None), "play": ("amuse", "Play center, arcade or trampoline park", None), "bowling": ("amuse", "Bowling alley", None),
       "gym": ("amuse", "Gym or health club", None), "rec": ("amuse", "Recreation or community center", None)}
 def more_rec(r):
@@ -78,6 +83,19 @@ if os.path.exists("raw/more_classes.json"):
     for r in json.load(open("raw/more_classes.json")):
         rec = more_rec(r)
         if rec: note_or_add(rec, "more classes: " + r["kind"])
+# Closed and demolished movie theaters (Cinema Treasures, harvest app step "Closed theaters"; December 2026)
+def ct_rec(r):
+    if r.get("lat") is None: return None
+    dem = (r.get("status") or "").lower().startswith("demol"); di = "drive" in (r.get("name") or "").lower()
+    kind = "drive-in theater" if di else "movie theater"
+    return {"i": "ct" + r["id"], "a": round(r["lat"], 5), "o": round(r["lon"], 5), "c": CI["theatre"], "s": SI["documented" if dem else "disused"],
+            "cd": CD["Demolished" if dem else "Condition not verified"], "lp": 0, "l": ("Demolished " if dem else "Closed ") + kind, "n": r.get("name") or "",
+            "x": {k: v for k, v in {"Address": r.get("address"), "Screens": r.get("screens"), "Listing": "Cinema Treasures lists it as " + (r.get("status") or "closed").lower()}.items() if v},
+            "src": r["url"]}
+if os.path.exists("raw/theaters/cinema_treasures.json") and "theatre" in CI:
+    for r in json.load(open("raw/theaters/cinema_treasures.json", encoding="utf-8")):
+        rec = ct_rec(r)
+        if rec: note_or_add(rec, "Cinema Treasures")
 
 # Wikipedia categories for caves, castles, rinks and water parks (ne/w4, run by wiki.py)
 def wcat(t):

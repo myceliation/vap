@@ -307,7 +307,7 @@ if os.path.exists("raw/overture/closed.parquet"):
         if tn and any(tn <= ex[j][2] for j in tree.query_ball_point(xy(lat, lon), 0.08)): dup += 1; continue
         src_ = sorted(set(srcs) - {"Overture", "Overture-signals"})
         last = max([u for u in (upd or []) if u] or [""])[:10]
-        S.append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["closedbiz"], "s": meta["states"].index("disused"), **({"_night": 1} if cat in NIGHT else {}),
+        S.append({"i": "ov" + oid[:16], "a": round(lat, 5), "o": round(lon, 5), "c": CI["closedbiz"], "s": meta["states"].index("disused"), **({"_sub": _sc} if (_sc := __import__("kinds").subcat(cat, nm)) else {}),
                   "l": "Closed " + (cat or "business").replace("_", " ") + ("" if stt == "permanently_closed" else " (temporarily)"),
                   "n": nm, "k": k, "cd": 6, "lp": 0,
                   "x": {"Listing": f"Marked {stt.replace('_', ' ')} in Overture Maps (from {', '.join(src_)})" + (f"; record updated {last}" if last else ""),
@@ -662,6 +662,9 @@ if os.path.exists("raw/orchard/nj_devchange.json"):
     for i_, r in enumerate(json.load(open("raw/orchard/nj_devchange.json"))):
         w = (r.get("was") or "").upper()
         if "STORMWATER" in w or "MANAGED WETLAND" in w or "CEMETER" in w: continue
+        # Parks, camps and ball fields going back to woods are not decay; they cluttered
+        # camps and parks with "Former recreation grounds" (Guy, 4 Dec 2026).
+        if "RECREATION" in w or "ATHLETIC" in w: continue
         if r["acres"] < (2 if "OTHER URBAN" in w else 0.5): continue
         k = county(r["lat"], r["lon"])
         if k is None: continue

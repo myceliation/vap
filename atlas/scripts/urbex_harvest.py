@@ -37,7 +37,7 @@ BROAD_SUBS = {"urbanexploration", "urbex", "abandonedporn", "abandoned", "ghostt
 
 STEPS = ["Check packages", "Reddit archives (no account)", "Reddit API (unused)", "Reddit keyword search (unused)",
          "Brave API (unused)", "YouTube channels (optional)", "News sites (optional)", "Search sweep (optional)", "Link crawl (optional)",
-         "Website checks (optional)", "Documents (optional)", "Town lists (optional)", "Historic records (optional)", "Write CSV"]
+         "Website checks (optional)", "Documents (optional)", "Town lists (optional)", "Historic records (optional)", "Closed theaters (optional)", "Write CSV"]
 # Files the cloud build cannot fetch (the sites refuse automated requests). Open each in your browser, save it,
 # and put it in the "by_hand" folder next to this app; send the folder along with the CSVs.
 BY_HAND = [
@@ -107,6 +107,9 @@ class App:
         ttk.Checkbutton(frm, text="Historic records: look up old photos, postcards and records for mapped places (DPLA and Smithsonian; keys stay on this PC)",
                         variable=self.hist).pack(anchor="w", pady=(8, 0))
         row("Most places to look up this run (about 1,500 an hour)", "hist_max", "3000", width=10)
+        self.cine = tk.BooleanVar(value=s.get("cine", True))
+        ttk.Checkbutton(frm, text="Closed theaters: closed and demolished movie theaters from Cinema Treasures (about 40 minutes the first time; resumes)",
+                        variable=self.cine).pack(anchor="w", pady=(8, 0))
         self.docs = tk.BooleanVar(value=s.get("docs", True))
         ttk.Checkbutton(frm, text="Documents: download the reports listed in docs_wanted.txt that are not saved yet (for example the Walpack survey)",
                         variable=self.docs).pack(anchor="w", pady=(8, 0))
@@ -198,7 +201,7 @@ class App:
         if not self.remember.get():
             if os.path.exists(SETTINGS): os.remove(SETTINGS)
             return
-        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get(); d["rarch"] = self.rarch.get(); d["sites"] = self.sites.get(); d["docs"] = self.docs.get(); d["lists"] = self.lists.get(); d["hist"] = self.hist.get(); d["crawl"] = self.crawl.get()
+        d = {k: v.get() for k, v in self.vars.items()}; d["remember"] = True; d["news"] = self.news.get(); d["sweep"] = self.sweep.get(); d["rarch"] = self.rarch.get(); d["sites"] = self.sites.get(); d["docs"] = self.docs.get(); d["lists"] = self.lists.get(); d["hist"] = self.hist.get(); d["cine"] = self.cine.get(); d["crawl"] = self.crawl.get()
         with open(SETTINGS, "w", encoding="utf-8") as f: json.dump(d, f, indent=1)
 
     # ---------- run
@@ -209,8 +212,8 @@ class App:
             sys.path.insert(0, HERE); from keys import key as _key      # shared key file, Documents\Claude\api-keys.json
             cfg["yt_key"] = cfg.get("yt_key") or _key("YOUTUBE_KEY")
         except Exception: pass
-        cfg["crawl"] = self.crawl.get(); cfg["sites"] = self.sites.get(); cfg["docs"] = self.docs.get(); cfg["lists"] = self.lists.get(); cfg["hist"] = self.hist.get()
-        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"] and not cfg["rarch"] and not cfg["crawl"] and not cfg["sites"] and not cfg["docs"] and not cfg["lists"] and not cfg["hist"]:
+        cfg["crawl"] = self.crawl.get(); cfg["sites"] = self.sites.get(); cfg["docs"] = self.docs.get(); cfg["lists"] = self.lists.get(); cfg["hist"] = self.hist.get(); cfg["cine"] = self.cine.get()
+        if not (cfg["client_id"] and cfg["client_secret"]) and not cfg.get("brave_key") and not cfg.get("yt_key") and not cfg["news"] and not cfg["sweep"] and not cfg["rarch"] and not cfg["crawl"] and not cfg["sites"] and not cfg["docs"] and not cfg["lists"] and not cfg["hist"] and not cfg["cine"]:
             messagebox.showwarning("Urbex Harvest", "Enter Reddit credentials, a Brave key or a YouTube key, or tick the news scan."); return
         self.save()
         self.stop.clear()
@@ -443,7 +446,7 @@ class App:
 
             # 10 website checks (site_check.py) and 11 documents (fetch_docs.py)
             base_out = os.path.dirname(cfg["out"] or os.path.join(HERE, "x"))
-            for idx, key, modname, sub in ((9, "sites", "site_check", "sitecheck"), (10, "docs", "fetch_docs", ""), (11, "lists", "read_lists", ""), (12, "hist", "history_links", "")):
+            for idx, key, modname, sub in ((9, "sites", "site_check", "sitecheck"), (10, "docs", "fetch_docs", ""), (11, "lists", "read_lists", ""), (12, "hist", "history_links", ""), (13, "cine", "cinema_treasures", "theaters")):
                 if cfg.get(key) and not self.stop.is_set():
                     self.light(idx, "run")
                     try:
@@ -461,14 +464,14 @@ class App:
                     self.light(idx, "skip")
 
             # 14 write
-            self.light(13, "run")
+            self.light(14, "run")
             out = cfg["out"] or os.path.join(HERE, "urbex_posts.csv")
             with open(out, "w", newline="", encoding="utf-8-sig") as f:
                 w = csv.DictWriter(f, fieldnames=FIELDS); w.writeheader()
                 for p in sorted(posts.values(), key=lambda x: x["created"] or "", reverse=True): w.writerow(p)
-            self.light(13, "ok"); self.q.put(("count", len(posts)))
+            self.light(14, "ok"); self.q.put(("count", len(posts)))
             self.say(f"Wrote {len(posts)} posts to {out}")
-            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the reddit, news, search, crawl and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
+            self.q.put(("done", f"Done: {len(posts)} posts saved to\n{out}\n\nSend that CSV, youtube_videos.csv, the reddit, news, search, crawl, theaters and by_hand folders (whichever were made) to Claude for geocoding and demolition checks."))
         except Exception as e:
             self.q.put(("error", f"Stopped with an error:\n{e}"))
 

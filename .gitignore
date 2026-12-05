@@ -21,3 +21,8 @@ atlas/scripts/crawl/
 TO_FIND.md
 PRIVATE_NOTES.md
 CRITIQUE.md
+
+# local Claude preview config
+.claude/
+atlas/scripts/theaters/
+atlas/scripts/theaters_run.log

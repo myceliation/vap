@@ -1,6 +1,6 @@
 """API keys for the Decay Atlas tools.
 
-All of Guy's keys live in one shared, private file: C:\\Users\\the boy\\Documents\\Claude\\api-keys.json
+All of the owner's keys live in one shared, private file: %USERPROFILE%\\Documents\\Claude\\api-keys.json
 (never committed or uploaded). key("DPLA_KEY") looks there first, then in an environment variable of the same
 name, then in data/raw/_keys/<name>.txt for older setups. Returns "" when a key is missing, so callers can skip.
 """

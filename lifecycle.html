@@ -45,7 +45,21 @@ svg#bld{width:100%;height:auto;display:block;border-radius:10px;background:light
 .trail span{padding:2px 7px;border-radius:999px;background:var(--chip)}
 .note{font-size:13px;color:var(--mute)}
 footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
-@media(prefers-reduced-motion:reduce){.node{transition:none}}
+.phase{position:relative;transition:box-shadow .3s,border-color .3s}
+.phase.here{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc),0 0 18px -6px var(--pc)}
+.phase+.phase::before{content:"↓";position:absolute;top:-12px;left:22px;font-size:13px;line-height:1;color:var(--mute);background:var(--bg);padding:0 4px}
+.phases.focus .node:not(.on):not(.next):not(.prev){opacity:.45}
+.node.on{background:var(--pc,var(--ink));border-color:var(--pc,var(--ink));color:var(--bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc,var(--ink)) 35%,transparent);animation:beat 1.8s ease-in-out infinite}
+.node.next{border-style:solid;border-width:2px;border-color:var(--pc,var(--ink))}
+.node .odds{font-size:11px;font-weight:700;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--pc,var(--ink));color:var(--bg)}
+.node.prev{border-style:dotted;border-width:2px}.node.prev::after{content:" ↩";opacity:.7}
+@keyframes beat{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--pc,var(--ink)) 10%,transparent)}}
+#info.swap,#bld.swap{animation:swapin .45s ease-out}@keyframes swapin{from{opacity:.15;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ribbon{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:8px;background:var(--chip)}.ribbon i{flex:1 1 0;min-width:3px;transition:flex .4s}
+.ribbon i:last-child{box-shadow:inset 0 0 0 2px var(--bg)}
+.go button{border-left:4px solid var(--pc,var(--rule))}
+.mapgo{display:inline-block;margin-top:8px;padding:7px 12px;border-radius:8px;background:var(--ink);color:var(--bg)!important;font-weight:700;text-decoration:none}
+@media(prefers-reduced-motion:reduce){.node{transition:none;animation:none!important}#info.swap,#bld.swap{animation:none}}
 .treewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:12px;background:var(--card);padding:8px}
 #tree{display:block;min-width:900px;width:100%;height:auto}
 #tree .tn{cursor:pointer}#tree .tn rect{fill:var(--chip);stroke:var(--rule)}#tree .tn text{fill:var(--ink);font-size:11px}
@@ -74,7 +88,7 @@ footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-
  <div class="side">
   <div class="card"><svg id="bld" viewBox="0 0 320 210" role="img" aria-label="Drawing of the property at this stage"></svg>
    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><div><div class="note">Year</div><div class="year" id="yr">1850</div></div><div class="note" id="cyc">Cycle 1</div></div>
-   <div class="trail" id="trail"></div></div>
+   <div class="ribbon" id="ribbon" aria-hidden="true"></div><div class="trail" id="trail"></div></div>
   <div class="card" id="info"></div>
  </div>
 </div>
@@ -142,22 +156,26 @@ const K={
 const sel=$('#kind');for(const[k,v]of Object.entries(K)){const o=document.createElement('option');o.value=k;o.textContent=v.n;sel.appendChild(o)}
 let kind='house',cur='forest',year=1850,cycle=1,trail=[],timer=null;
 // layout
-$('#phases').innerHTML=PH.map(([n,c],i)=>`<div class="phase"><h3><i style="background:var(${c})"></i>${n}</h3><div class="nodes">${Object.entries(S).filter(([,s])=>s.p===i).map(([k,s])=>`<button class="node" data-k="${k}" type="button">${s.n}</button>`).join('')}</div></div>`).join('');
+$('#phases').innerHTML=PH.map(([n,c],i)=>`<div class="phase" style="--pc:var(${c})"><h3><i style="background:var(${c})"></i>${n}</h3><div class="nodes">${Object.entries(S).filter(([,s])=>s.p===i).map(([k,s])=>`<button class="node" data-k="${k}" type="button">${s.n}</button>`).join('')}</div></div>`).join('');
 const w=(k)=>(K[kind].w[k]??1);
 function nexts(k){return S[k].next.map(([t,wt,yrs])=>[t,wt*w(t),yrs]).filter(x=>x[1]>0)}
 function pick(k){const L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0);let r=Math.random()*tot;for(const x of L){if((r-=x[1])<=0)return x}return L[0]}
 function show(k){const s=S[k],L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0)||1;
- document.querySelectorAll('.node').forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.classList.toggle('next',L.some(x=>x[0]===b.dataset.k))});
+ const prev=trail.length>1?Object.keys(S).find(a=>S[a].n===trail[trail.length-2][1]):null;
+ $('#phases').classList.add('focus');document.querySelectorAll('.phase').forEach((ph,i)=>ph.classList.toggle('here',i===s.p));
+ document.querySelectorAll('.node').forEach(b=>{const x=L.find(y=>y[0]===b.dataset.k);b.classList.toggle('on',b.dataset.k===k);b.classList.toggle('next',!!x);b.classList.toggle('prev',b.dataset.k===prev&&b.dataset.k!==k);
+  b.querySelector('.odds')?.remove();if(x){const o=document.createElement('span');o.className='odds';o.textContent='→ '+Math.round(100*x[1]/tot)+'%';b.appendChild(o)}});
+ for(const el of [$('#info'),$('#bld')]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}
  const ex=K[kind].ex;
  $('#info').innerHTML=`<h3>${s.n}</h3><p class="t">${PH[s.p][0]}</p><p style="margin:0 0 6px">${s.d}</p>${s.sig?`<div class="note">How to recognise it</div><ul>${s.sig.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
- <div class="note">What comes next for a ${K[kind].n.toLowerCase()}</div><div class="go">${L.sort((a,b)=>b[1]-a[1]).map(([t,wt,yrs])=>`<button type="button" data-go="${t}">${S[t].n} <small>${Math.round(100*wt/tot)}% · ${yrs[0]===yrs[1]?yrs[0]:yrs[0]+'–'+yrs[1]} yr</small></button>`).join('')}</div>
+ <div class="note">What comes next for a ${K[kind].n.toLowerCase()}</div><div class="go">${L.sort((a,b)=>b[1]-a[1]).map(([t,wt,yrs])=>`<button type="button" data-go="${t}" style="--pc:var(${PH[S[t].p][1]})">${S[t].n} <small>${Math.round(100*wt/tot)}% · ${yrs[0]===yrs[1]?yrs[0]:yrs[0]+'–'+yrs[1]} yr</small></button>`).join('')}</div>
  ${placesHTML(k)}${ex.length?`<div class="note" style="margin-top:10px">Examples on Wikipedia</div><ul>${ex.map(([n,a])=>`<li><a href="https://en.wikipedia.org/wiki/${a}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>`:''}`;
  draw(k);tree(k)}
 // places on the atlas at each stage (made by scripts/lifecycle_places.py from the map data)
 let PL=null;fetch('lifecycle_places.json').then(r=>r.ok?r.json():null).then(d=>{PL=d;show(cur)}).catch(()=>{});
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function placesHTML(k){const P=PL&&PL[k];if(!P)return PL?'':'<p class="note">Loading places from the map…</p>';if(!P.n)return '<div class="note" style="margin-top:10px">No places on the map are marked at this stage yet.</div>';
- return `<div class="note" style="margin-top:10px">On the Decay Atlas now: ${P.n.toLocaleString()} place${P.n===1?'':'s'} at this stage. Some examples:</div><ul class="places">${P.ex.map(x=>`<li><a href="index.html#${x.a},${x.o},17">${esc(x.n)}</a> <small>${esc(x.l)}${x.st?' · '+esc(x.st):''}</small></li>`).join('')}</ul><p class="note" style="margin:4px 0 0">Matched from each place's category, condition, notes and reports. A match is a hint, not a site visit.</p>`}
+ return `<div class="note" style="margin-top:10px">On the Decay Atlas now: ${P.n.toLocaleString()} place${P.n===1?'':'s'} at this stage. Some examples:</div><ul class="places">${P.ex.map(x=>`<li><a href="index.html#${x.a},${x.o},17">${esc(x.n)}</a> <small>${esc(x.l)}${x.st?' · '+esc(x.st):''}</small></li>`).join('')}</ul><p class="note" style="margin:4px 0 0">Matched from each place's category, condition, notes and reports. A match is a hint, not a site visit.</p>${(()=>{const x=P.ex[Math.floor(Math.random()*P.ex.length)];return `<a class="mapgo" href="index.html#${x.a},${x.o},17">See ${esc(x.n.length>34?x.n.slice(0,33)+'…':x.n)} on the map →</a>`})()}`}
 // the tree: phases as columns, stages stacked, every transition drawn
 const TW=1180,COLW=TW/7,NH=30,GAP=12;let TP=null;
 function treeLayout(){const pos={};let maxY=0;PH.forEach((ph,i)=>{const ks=Object.keys(S).filter(k=>S[k].p===i);ks.forEach((k,j)=>{pos[k]={x:i*COLW+10,y:40+j*(NH+GAP),w:COLW-34};maxY=Math.max(maxY,40+j*(NH+GAP)+NH)})});return{pos,h:maxY+20}}
@@ -173,7 +191,7 @@ function tree(k){const sv=$('#tree');if(!TP)TP=treeLayout();const{pos,h}=TP;cons
 function go(k,yrs){if(yrs){year+=Math.round(yrs[0]+Math.random()*(yrs[1]-yrs[0]))}if(k==='ground'&&cur!=='ground'){}
  if(['forest','clear'].includes(k)&&['ground','buried'].includes(cur))cycle++;
  cur=k;trail.push([year,S[k].n]);if(cycle>=3)try{localStorage.setItem('decay.cycle3','true')}catch(e){}if(trail.length>200)trail.shift();
- $('#yr').textContent=year;$('#cyc').textContent='Cycle '+cycle;$('#trail').innerHTML=trail.slice(-40).map(([y,n])=>`<span>${y} ${n}</span>`).join('');$('#trail').scrollTop=1e6;show(k)}
+ $('#yr').textContent=year;$('#cyc').textContent='Cycle '+cycle;$('#ribbon').innerHTML=trail.slice(-60).map(([y,n])=>{const a=Object.keys(S).find(q=>S[q].n===n);return `<i title="${y} ${n}" style="background:var(${PH[S[a].p][1]})"></i>`}).join('');$('#trail').innerHTML=trail.slice(-40).map(([y,n])=>`<span>${y} ${n}</span>`).join('');$('#trail').scrollTop=1e6;show(k)}
 function step(){const[t,,yrs]=pick(cur);go(t,yrs)}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#tree [data-k]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-go]');if(!b)return;const k=b.dataset.k||b.dataset.go;
