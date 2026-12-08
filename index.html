@@ -207,7 +207,7 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
     <p class="note" id="notesNote">Open a place and use “Add a note” to mark what you found. Notes stay on this device, and new copies of the app or download do not remove them.</p>
     <label class="tog"><input type="checkbox" id="hideMine"> Hide places I marked as in use or demolished</label>
     <ul class="list" id="notesList"></ul>
-    <div class="row" style="margin-top:8px"><select id="nFmt" aria-label="Export format" style="width:auto;min-height:40px;padding:6px 8px"><option value="json">Notes file (.json)</option><option value="gpx">GPX (OsmAnd, Organic Maps, GPS units)</option><option value="kml">KML (Google Earth, Google My Maps)</option><option value="html">Bookmarks (.html, any browser)</option></select><button class="btn ghost" id="nExport" type="button">Export my notes</button><button class="btn ghost" id="nImport" type="button">Import notes</button><a class="btn ghost" id="nSend" hidden target="_blank" rel="noopener" style="text-decoration:none">Send unsent notes</a></div>
+    <div class="row" style="margin-top:8px"><select id="nFmt" aria-label="Export format" style="width:auto;min-height:40px;padding:6px 8px"><option value="json">Notes file (.json)</option><option value="gpx">GPX (OsmAnd, Organic Maps, GPS units)</option><option value="kml">KML (Google Earth, Google My Maps)</option><option value="html">Bookmarks (.html, any browser)</option><option value="csv">Spreadsheet (.csv)</option><option value="page">Web page with a table (.html)</option></select><button class="btn ghost" id="nExport" type="button">Export my notes</button><button class="btn ghost" id="nImport" type="button">Import notes</button><a class="btn ghost" id="nSend" hidden target="_blank" rel="noopener" style="text-decoration:none">Send unsent notes</a></div>
     <h3 style="font-size:14px;margin:14px 0 4px">Lists from other people</h3>
     <p class="note" style="margin:0 0 6px">Paste the web address of someone’s exported notes (a .json, .gpx or .kml file on any site, such as a GitHub Gist “raw” link). Their notes show on each place’s card, and the list is checked for changes once a day. To share yours, export it and put the file online.</p>
     <div class="row"><input id="subUrl" type="url" placeholder="https://…/notes.json" style="flex:1;min-width:12rem"><button class="btn ghost" id="subAdd" type="button">Add list</button></div>
@@ -217,6 +217,13 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
    <div class="sec" id="savedSec"><h2>Saved places</h2><p class="note" style="margin:0 0 6px">Press and hold (or right-click) any place in a list to save it, hide it, mark it or add a note.</p><ul class="list" id="savedList"></ul>
     <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="svCopy">Copy as text</button><button class="btn ghost" type="button" id="svGpx">Download GPX (GPS units)</button></div>
     <p class="note" id="hidNote" hidden></p></div>
+   <div class="sec" id="suggestSec"><h2>Suggest a fix or a place</h2>
+    <p class="note" style="margin:0 0 6px">Wrong spot, place in use, gone, missing place, or an idea for the map. This opens your own e-mail app with the message filled in; nothing is sent until you press send there. Do not include private owners’ names.</p>
+    <select id="sgKind" aria-label="Kind of suggestion"><option>Correction to a place</option><option>Place is in use or watched</option><option>Place is gone</option><option>Missing place</option><option>Problem with the map or page</option><option>Idea</option></select>
+    <textarea id="sgText" rows="4" aria-label="Your suggestion" placeholder="What should change, and how you know. A link helps." style="margin-top:6px"></textarea>
+    <label class="tog"><input type="checkbox" id="sgPlace" checked> Include the place that is open on the map (name and position)</label>
+    <div class="row" style="margin-top:8px"><a class="btn" id="sgSend" href="mailto:fungicidality@proton.me" style="text-decoration:none">Write the e-mail</a><button class="btn ghost" type="button" id="sgCopy">Copy the text instead</button></div>
+    <p class="note" id="sgMsg">Goes to fungicidality@proton.me.</p></div>
    <div class="sec" id="lookSec"><h2>Map style and skins</h2><div id="skinGrid" class="skinGrid" role="group" aria-label="Skins"></div>
     <select id="skin" aria-label="Colour scheme"><optgroup label="Everyday"><option value="">Paper (follows the device’s light or dark setting)</option><option value="day">Paper, always light</option><option value="night">Night</option><option value="oled">Dark, true black (saves battery on OLED screens)</option></optgroup>
      <optgroup label="Found" id="skinFound" hidden></optgroup>
@@ -238,7 +245,7 @@ details.more{margin-top:.8em}details.more summary{cursor:pointer;font-size:.92em
      <p class="note">Then open it from the new icon and press <em>Save for offline use</em>.</p></div>
     <p class="note" id="offDl"><a href="spores.html"><strong>Spores: downloads</strong></a>. Full offline copies for Android, Windows, Mac and Linux, with checksums, signatures and the source code.</p>
    </div>
-   <div class="foot"><a href="guide.html" target="_blank" rel="noopener"><strong>How to check a place before you go</strong></a>. <a href="lifecycle.html"><strong>Life cycle of a property</strong></a>: how buildings go from use to ruin and back to ground. <a href="spores.html">Downloads</a>. Data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), pulled 26 November 2026 through Overpass; documented sites from Wikipedia categories. Hand-researched sites cite their source in each card. Former camps found only through deactivated EPA water systems are placed at their ZIP code, not the exact site. Refuge ratings are analysis only, never permission to enter. Pins from shared explorer lists are included as unverified finds. Reddit, Discord and urbex databases are not included. Tags reflect the last mapper's survey, not today's condition. Some sites are private property or unsafe. This map is a record, not an invitation. An <a href="archive/">earlier version of this site</a> (the NJ VAP Archive, November 2026) is kept for reference.</div>
+   <div class="foot"><a href="#" onclick="window.atlasGo&&atlasGo('#suggestSec');return false"><strong>Suggest a fix or a place</strong></a>. <a href="guide.html" target="_blank" rel="noopener"><strong>How to check a place before you go</strong></a>. <a href="lifecycle.html"><strong>Life cycle of a property</strong></a>: how buildings go from use to ruin and back to ground. <a href="spores.html">Downloads</a>. Data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL), pulled 26 November 2026 through Overpass; documented sites from Wikipedia categories. Hand-researched sites cite their source in each card. Former camps found only through deactivated EPA water systems are placed at their ZIP code, not the exact site. Refuge ratings are analysis only, never permission to enter. Pins from shared explorer lists are included as unverified finds. Reddit, Discord and urbex databases are not included. Tags reflect the last mapper's survey, not today's condition. Some sites are private property or unsafe. This map is a record, not an invitation. An <a href="archive/">earlier version of this site</a> (the NJ VAP Archive, November 2026) is kept for reference.</div>
   </div>
  </aside>
  <main class="map">
@@ -398,7 +405,7 @@ function chips(){const cc=META.cats.map(()=>0),sc=META.states.map(()=>0),tc=META
  $('#tiers').innerHTML=META.tiers.map((l,i)=>`<button type="button" class="chip" data-t="${i}" aria-pressed="${!!F.tiers[i]}"><span class="dot" style="color:var(--t${i});background:var(--t${i})"></span>${esc(l)} <small>${fmt(tc[i])}</small></button>`).join('')+allBtn(F.tiers,'t');
  document.querySelectorAll('[data-cby]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cby===F.mode)));
  const chipC=([k,l],i)=>`<button type="button" class="chip" data-c="${i}" aria-pressed="${!!F.cats[i]}"><span class="dot" style="color:var(--c${i});background:var(--c${i})"></span>${esc(l)} <small>${fmt(cc[i])}</small></button>`;
- const CG=[['Buildings',['building','house','mansion','farm','church','school','daycare','hospital','civic','institution','campus','public']],['Shops, bars and venues',['business','closedbiz','shop','nightlife','theatre','collection','amuse','recreation','ski']],['Camps and open land',['youth','camp','preserve','garden','orchard','cave','cemetery']],['Industry, transport and military',['industry','mine','power','water','transport','military']],['Ruins, wrecks and lost places',['ruins','lost','wreck','oddity','list']]];
+ const CG=[['Buildings',['building','house','mansion','farm','church','school','daycare','hospital','civic','institution','campus','public']],['Shops, bars and venues',['business','closedbiz','shop','cafe','nightlife','theatre','collection','amuse','recreation','ski']],['Camps and open land',['youth','camp','preserve','garden','orchard','cave','cemetery']],['Industry, transport and military',['industry','warehouse','lab','mine','power','water','transport','military']],['Ruins, wrecks and lost places',['ruins','lost','wreck','oddity','list']]];
  const cgIdx=META.cats.map((c,i)=>i).filter(i=>!HIDDEN.has(META.cats[i][0])),used=new Set();
  const grp=CG.map(([g,ks])=>[g,ks.map(k=>META.cats.findIndex(c=>c[0]===k)).filter(i=>i>=0&&!HIDDEN.has(META.cats[i][0])&&(used.add(i),1))]);
  const rest=cgIdx.filter(i=>!used.has(i));if(rest.length)grp.push(['Other',rest]);
@@ -691,7 +698,7 @@ function noteBox(s){const n=NOTES[s.i];
  <select id="nV" aria-label="What you found">${Object.entries(NV).map(([k,l])=>`<option value="${k}"${n&&n.v===k?' selected':''}>${l}</option>`).join('')}</select>
  <textarea id="nT" rows="3" aria-label="Details" placeholder="What you saw or found, and when. A link to a news story, listing or photo helps.">${esc(n?.t||'')}</textarea>
  <div class="tagrow" id="nTags">${TAGS.map(([g,L])=>`<b>${g}</b>`+L.map(t=>`<button type="button" class="tg" aria-pressed="${!!(n&&n.tags&&n.tags.includes(t))}">${t}</button>`).join('')).join('')}</div>
- <div class="row"><button class="btn" type="button" id="nSave">Save note</button>${n?'<button class="btn ghost" type="button" id="nDel">Remove note</button>':''}<a class="btn ghost" id="nRep" href="${ISSUE}" target="_blank" rel="noopener">Send as a correction</a></div>
+ <div class="row"><button class="btn" type="button" id="nSave">Save note</button>${n?'<button class="btn ghost" type="button" id="nDel">Remove note</button>':''}<a class="btn ghost" id="nRep" href="${ISSUE}" target="_blank" rel="noopener">Send as a correction</a><button class="btn ghost" type="button" onclick="window.atlasGo&&atlasGo('#suggestSec')">E-mail a fix</button></div>
  ${othersFor(s)}<p class="note">${n?'Saved '+esc(n.d)+(n.sent?', sent '+esc(n.sent):'')+'. ':''}Notes stay on this device. Sending opens a short form on GitHub (a free account is needed). A correction changes the public map only after it is checked against other records.</p></details>`}
 function cur(s){return {v:$('#nV').value,t:$('#nT').value.trim(),tags:[...document.querySelectorAll('#nTags .tg[aria-pressed=true]')].map(b=>b.textContent),d:new Date().toISOString().slice(0,10),n:s.n||s.l,a:+s.a.toFixed(6),o:+s.o.toFixed(6)}}
 function bindNote(s){const sv=$('#nSave');if(!sv)return;$('#nTags').onclick=e=>{const b=e.target.closest('.tg');if(b)b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))};
@@ -718,6 +725,8 @@ $('#hideMine').checked=!!F.hideMine;$('#hideMine').onchange=e=>{F.hideMine=e.tar
   if(f==='gpx')return ['gpx','application/gpx+xml','<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Decay Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n'+E.map(([id,n])=>`<wpt lat="${n.a}" lon="${n.o}"><name>${xml(n.n||id)}</name><desc>${xml(dsc(n))}</desc><link href="${xml(home+'#'+n.a+','+n.o+',17')}"/><type>${xml(id)}</type></wpt>`).join('\n')+'\n</gpx>\n'];
   if(f==='kml')return ['kml','application/vnd.google-earth.kml+xml','<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Decay Atlas notes</name>\n'+E.map(([id,n])=>`<Placemark><name>${xml(n.n||id)}</name><description>${xml(dsc(n))}</description><ExtendedData><Data name="id"><value>${xml(id)}</value></Data></ExtendedData><Point><coordinates>${n.o},${n.a}</coordinates></Point></Placemark>`).join('\n')+'\n</Document></kml>\n'];
   if(f==='html')return ['html','text/html','<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Decay Atlas notes</TITLE>\n<H1>Decay Atlas notes</H1>\n<DL><p>\n'+E.map(([id,n])=>`<DT><A HREF="${xml(home+'#'+n.a+','+n.o+',17')}">${xml(n.n||id)}</A>\n<DD>${xml(dsc(n))}`).join('\n')+'\n</DL><p>\n'];
+  if(f==='csv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return ['csv','text/csv','\ufeffname,latitude,longitude,finding,tags,note,date,sent,id,link\n'+E.map(([id,n])=>[n.n||'',n.a,n.o,NV[n.v]||n.v,(n.tags||[]).join('; '),n.t||'',n.d||'',n.sent||'',id,home+'#'+n.a+','+n.o+',17'].map(q).join(',')).join('\n')+'\n']}
+  if(f==='page')return ['html','text/html','<!doctype html><meta charset="utf-8"><title>Decay Atlas notes</title><style>body{font:16px/1.5 Georgia,serif;margin:2rem}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px 8px;text-align:left;vertical-align:top}</style><h1>Decay Atlas notes</h1><p>'+E.length+' notes, saved '+new Date().toISOString().slice(0,10)+'.</p><table><tr><th>Place<th>Finding<th>Tags<th>Note<th>Date<th>Where</tr>\n'+E.map(([id,n])=>`<tr><td><a href="${xml(home+'#'+n.a+','+n.o+',17')}">${xml(n.n||id)}</a><td>${xml(NV[n.v]||n.v)}<td>${xml((n.tags||[]).join(', '))}<td>${xml(n.t||'')}<td>${xml(n.d||'')}<td>${n.a}, ${n.o}</tr>`).join('\n')+'\n</table>\n'];
   return ['json','application/json',pack()]};
  $('#nExport').onclick=()=>{const[ext,mime,txt]=fmtOut();box.hidden=false;ta.value=txt;$('#nCopy').hidden=false;msg.textContent='';
   try{if(location.hostname!=='appassets.androidplatform.net'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download='decay-atlas-notes-'+new Date().toISOString().slice(0,10)+'.'+ext;document.body.appendChild(a);a.click();a.remove();msg.textContent='Saved as a file in your downloads. The same text is shown above.'}
@@ -886,11 +895,12 @@ if('serviceWorker' in navigator&&!APP&&location.protocol==='https:')navigator.se
  status();
  $('#offJump').onclick=()=>{sec.scrollIntoView({behavior:'smooth',block:'start'});sec.animate([{background:'var(--chip)'},{background:'transparent'}],{duration:1600})};
 })();
-window.ATLAS={F,get META(){return META},HIDDEN,applyFilter,holdList,SKINS,get SITES(){return SITES},get NOTES(){return NOTES},SAVED,HIDP,PK,store,saveNotes,select,idxOf,NV,names,detail};
+window.ATLAS={F,get META(){return META},HIDDEN,applyFilter,holdList,SKINS,get SITES(){return SITES},get NOTES(){return NOTES},SAVED,HIDP,PK,store,saveNotes,select,idxOf,NV,names,detail,get sel(){return sel}};
 }
 </script>
 
 <style>
+.jump button:last-child:nth-child(3n+1){grid-column:1/-1}
 .jump{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 0;background:var(--bg,#fff);border-bottom:1px solid var(--rule,#ccc);margin-bottom:6px}
 .jump button{font:inherit;font-size:13px;padding:6px 6px;min-height:36px;border:1px solid var(--rule,#999);background:transparent;color:inherit;border-radius:6px;cursor:pointer}
 .jump button[aria-selected=true]{background:var(--ink,#000);color:var(--bg,#fff);border-color:var(--ink,#000);font-weight:700}
@@ -913,7 +923,7 @@ window.ATLAS={F,get META(){return META},HIDDEN,applyFilter,holdList,SKINS,get SI
  const sp=document.querySelector('.scrollp');if(!sp)return;
  const secOf=sel=>{const e=document.querySelector(sel);return e&&(e.classList.contains('sec')?e:e.closest('.sec'))};
  // tabs: one group of controls at a time instead of one long scroll
- const TABS=[['find','Find and list',['#q','#area','#listH']],['filter','Filters',['#tiers','#cats','#tts','#szs','#lps','#conds','#states']],['layers','Layers',['#lStreets']],['route','★ Saved, route',['#savedSec','#routeSec','#notesSec']],['style','🎨 Map style',['#lookSec']],['off','Offline',['#offSec']]];
+ const TABS=[['find','Find and list',['#q','#area','#listH']],['filter','Filters',['#tiers','#cats','#tts','#szs','#lps','#conds','#states']],['layers','Layers',['#lStreets']],['route','★ Saved, notes',['#savedSec','#routeSec','#notesSec']],['fix','✉ Suggest a fix',['#suggestSec']],['style','🎨 Map style',['#lookSec']],['off','Offline',['#offSec']]];
  const tabOf={};TABS.forEach(([id,,sels])=>sels.forEach(q=>{const s=secOf(q);if(s){s.dataset.tab=id;tabOf[q]=id}}));
  const bar=document.createElement('div');bar.className='jump';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Controls');
  TABS.forEach(([id,l])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.tabBtn=id;b.textContent=l;b.onclick=()=>show(id,true);bar.appendChild(b)});
@@ -983,6 +993,12 @@ window.ATLAS={F,get META(){return META},HIDDEN,applyFilter,holdList,SKINS,get SI
   const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Decay Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n`+svList().map(p=>`<wpt lat="${p.a}" lon="${p.o}"><name>${x(p.n)}</name></wpt>`).join('\n')+`\n</gpx>\n`;
   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));l.download='decay-atlas-saved.gpx';document.body.appendChild(l);l.click();l.remove()});
  renderSaved();
+ // suggestion box: builds a mailto link; nothing leaves the device until the person sends the e-mail
+ {const TO='fungicidality@proton.me',k=document.getElementById('sgKind'),t=document.getElementById('sgText'),a=document.getElementById('sgSend'),pl=document.getElementById('sgPlace');
+  const body=()=>{const A=window.ATLAS,x=A&&A.sel!=null?A.SITES[A.sel]:null;let b=t.value.trim();if(pl.checked&&x)b+=`\n\nPlace: ${x.n||x.l||''}\nPosition: ${x.a.toFixed(5)}, ${x.o.toFixed(5)}${x.i?'\nMap id: '+x.i:''}\n${location.origin+location.pathname}#${x.a.toFixed(5)},${x.o.toFixed(5)},17`;return b};
+  const upd=()=>{a.href='mailto:'+TO+'?subject='+encodeURIComponent('Decay Atlas: '+k.value)+'&body='+encodeURIComponent(body())};
+  if(a){['input','change'].forEach(ev=>[k,t,pl].forEach(e=>e.addEventListener(ev,upd)));a.addEventListener('pointerdown',upd);a.addEventListener('focus',upd);a.addEventListener('click',upd,true);
+   document.getElementById('sgCopy').onclick=()=>navigator.clipboard?.writeText('To: '+TO+'\nSubject: Decay Atlas: '+k.value+'\n\n'+body()).then(()=>{document.getElementById('sgMsg').textContent='Copied. Paste it into an e-mail to '+TO+'.'},()=>{})}}
  // visible style button on the map
  const m=document.querySelector('main.map');if(m){const b=document.createElement('button');b.type='button';b.className='styleBtn';b.textContent='🎨 Map style';
   b.onclick=()=>go('#lookSec');m.appendChild(b)}
@@ -999,5 +1015,6 @@ window.ATLAS={F,get META(){return META},HIDDEN,applyFilter,holdList,SKINS,get SI
 })();
 </script>
 <script src="https://myceliation.github.io/retrovox/readaloud.js" defer></script>
+<script src="https://myceliation.github.io/assets/suggest.js" defer></script>
 </body>
 </html>

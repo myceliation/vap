@@ -349,6 +349,19 @@
     "Address": "1022 Anderson Road, Jackson Township, NJ 08527"
    },
    "src": ""
+  },
+  {
+   "n": "Camp Merry Heart",
+   "a": 40.84424,
+   "o": -74.87858,
+   "c": "camp",
+   "s": "documented",
+   "cd": "Active: operating, reopened or reused",
+   "l": "Camp in use: staffed and watched, not abandoned. Stay out.",
+   "x": {
+    "Status": "In use. The property is staffed and watched, and people who enter without permission are reported to the police (visitor report, December 2026). The closed water-system record does not mean the camp is abandoned."
+   },
+   "src": "https://nj.easterseals.com/"
   }
  ]
 }

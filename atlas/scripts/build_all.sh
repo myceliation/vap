@@ -53,4 +53,5 @@ export VAP_CSV="$ROOT/data/properties.csv"; python scripts/vap_parcels.py && pyt
 cp -r site/data/. "$ROOT/atlas/data/"   # meta, pts.bin(.gz), n/ (names), d/ (details), b/ and l/ (basemap cells)
 rm -f "$ROOT/atlas/data/sites.json"     # old single-file format, no longer used
 mkdir -p "$ROOT/atlas/scripts/sitecheck"; cp raw/sitecheck/targets.json "$ROOT/atlas/scripts/sitecheck/" 2>/dev/null || true   # for the harvest app's website checks
+python "$ROOT/atlas/scripts/retag.py"   # sort museums, cafes, warehouses, labs, shops, theaters and daycares under their own chips (core and regions)
 python scripts/files_index.py "$ROOT/atlas/data"   # file list for "Save for offline use" and the offline builds
