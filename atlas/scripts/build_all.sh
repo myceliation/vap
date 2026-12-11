@@ -22,6 +22,7 @@ python scripts/nj_dev_change.py     # NJDEP land use: developed land that went b
 python scripts/njdep_layers.py      # NJ demolished historic properties, landfill extents, Brownfield Development Areas
 # streets.py (bundled street tiles) is only for offline previews; the published site uses OpenStreetMap tiles at street zoom
 python scripts/fetch_15c.py         # NJ public parcels with buildings (MOD-IV class 15C)
+python scripts/fetch_ny_public.py || true   # NY public parcels with buildings (NYS tax parcels; public owners only)
 python scripts/fetch_lists.py       # shared explorer lists (Google Maps lists; Earth export kept in atlas/inputs)
 python scripts/retired_plants.py    # EIA-860 retired and partly retired plants via PUDL
 python scripts/fetch_status.py      # city vacancy, condemnation and demolition records (Philadelphia, New York, Pittsburgh, Baltimore)

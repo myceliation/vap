@@ -202,3 +202,9 @@ Still to build or run (Claude):
 8. OPRA template kit in the repo (the request text that worked, list of clerks who replied, response rates) for anyone extending to other states.
 9. Split very large regions into their own myceliation.github.io sites when a region passes ~100 MB, to stay under GitHub Pages limits.
 10. Keep spoilers for hidden looks out of public pages; move them from AGENTS.md to a private note if you want them truly hidden.
+
+## Maybe later (on hold, 11 Dec 2026)
+
+- Public-records requests outside New Jersey (NY FOIL, PA Right-to-Know, MD PIA, CT and MA public-records laws) for town vacant-building and foreclosure lists, like the NJ OPRA round. On hold by the owner's choice; use published data first.
+- FOIL request to Brookhaven for its Chapter 87 vacant-building registry (from the Gemini notes).
+- A full parcel-level map of every lot (a free stand-in for paid national parcel data and USPS vacancy flags). Worth doing but too big for this project to host; several statewide and national efforts already compile parcels and could be gathered instead. For now the atlas takes only small filtered slices of parcel data: public owners with a building, and lists a city or state already marks as vacant.

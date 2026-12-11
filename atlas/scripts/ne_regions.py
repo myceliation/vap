@@ -389,6 +389,43 @@ if os.path.exists("raw/theaters/cinema_treasures.json") and "theatre" in CI:
     for r in json.load(open("raw/theaters/cinema_treasures.json", encoding="utf-8")):
         rec = ct_rec(r)
         if rec: rec.pop("lp"); put(rec, "Cinema Treasures", n4)
+# New York public parcels with buildings (fetch_ny_public.py): the match for New Jersey's class 15C layer
+NYOWN = {"1": "the federal government", "2": "New York State", "3": "the county", "4": "the city", "5": "the town", "6": "the village",
+         "7": "a public body", "9": "a school district"}
+def ny_rule(pc):
+    c = pc[:1]; n = int(pc[:3]) if pc[:3].isdigit() else 0
+    if c == "2": return "house", "House owned by {o}: often taken for unpaid taxes or bought out", True
+    if c == "3": return "building", "Public lot listed as vacant land, with a building or other improvement", n in (312, 322, 331, 341)
+    if c == "4": return "closedbiz", "Commercial building owned by {o}", False
+    if c == "7": return "industry", "Industrial building owned by {o}", False
+    if c == "1": return "farm", "Farm buildings on land owned by {o}", False
+    if n in (581, 582, 583): return "youth" if n == 581 else "camp", "Camp or resort owned by {o}", False
+    if c == "5": return "recreation", "Recreation building owned by {o}", False
+    if c == "9": return "preserve", "Building on forest or park land owned by {o}", False
+    return None
+NYPERSON = re.compile(r"(?!(us|usa|village|city|town|county|state)\b)[A-Za-z'\-]+, ?[A-Za-z'\-]+( [A-Z]\.?)?( & .*)?", re.I)  # looks like "Surname, First name"
+NYPUB = re.compile(r"(\bstate\b|people of|count(y|ies)|\bcity\b|\btown(ship)?\b|village|united,? states|^usa|^us\b|^u ?s |\bschools?\b|\bsch\b|\bdist(rict)?\b|\bcsd\b|boces|education|authority|\bboard|commission|department|dept|agency|\bhud\b|secretary of|corp(oration)? of|housing|\bport\b|library|\bfire\b|water|sewer|\bparks?\b|land bank|development|community deve|urban renewal|\bpower\b|transit|thruway|canal|universit|suny|cuny|federal|postal|post office|govern|goverment|municipal|\bnys\b|\bnyc\b|dormitory|fish (&|and) wildlife|seashore|services? administration|national|enlarged|nation\b|central)", re.I)
+n5 = Counter()
+if os.path.exists("raw/nypub/nypub.json") and "public" in CI:
+    for a in json.load(open("raw/nypub/nypub.json")):
+        r = ny_rule(str(a.get("PROP_CLASS") or ""))
+        if not r: continue
+        own = (a.get("NYS_NAME") or a.get("PRIMARY_OWNER") or "").strip()
+        if not NYPUB.search(own) or NYPERSON.fullmatch(own): n5["skipped: owner name not a public body"] += 1; continue  # owner type mislabelled; never show a private name
+        cat, lab, empty = r; o = NYOWN.get(str(a.get("OWNER_TYPE")), "a public body")
+        bv = (a.get("TOTAL_AV") or 0) - (a.get("LAND_AV") or 0); town = (a.get("CITYTOWN_NAME") or a.get("MUNI_NAME") or "").title()
+        x = {"Tax record": f"Property class {a.get('PROP_CLASS')}, {a.get('USED_AS_DESC') or 'no stated use'}; tax map {a.get('PRINT_KEY')}, {town}",
+             "Owner": f"{own.title()} ({o})",
+             "Building value": f"${bv:,.0f} assessed" + (" (low; often an old house, barn or shed)" if bv < 50000 else ""),
+             "Built": str(a["YR_BLT"]) if (a.get("YR_BLT") or 0) > 1600 else None, "Style": a.get("BLDG_STYLE_DESC") or None,
+             "Land": f"{a['CALC_ACRES']:.2f} acres" if a.get("CALC_ACRES") else None, "Address": (a.get("PARCEL_ADDR") or "").title() or None,
+             "Check": "Public ownership is certain; vacancy is not. Staff houses, leases and offices are common. Check imagery and the town before treating it as empty. Public land is not open to enter."}
+        put({"i": "nyp" + str(a.get("SWIS_SBL_ID") or a.get("OBJECTID")), "a": round(a["lat"], 5), "o": round(a["lon"], 5), "c": CI["public"],
+             "s": SI["vacant" if empty else "documented"], "cd": CDN["Limbo: owned, vacant, awaiting a buyer" if empty else "Condition not verified"],
+             "l": lab.format(o=o), "n": (a.get("PARCEL_ADDR") or "").title() or f"Tax map {a.get('PRINT_KEY')}, {town}",
+             **({"A": round(a["CALC_ACRES"], 2)} if a.get("CALC_ACRES") else {}), "x": {k: v for k, v in x.items() if v},
+             "src": "https://data.gis.ny.gov/datasets/sharegisny::nys-tax-parcels-public"}, "NY public: " + cat, n5)
+    print("NY public parcels:", dict(n5))
 CK2 = {"bank": ("business", "Closed bank branch"), "civic": ("civic", "Former civic building"), "lodge": ("institution", "Former lodge or club"), "tunnel": ("transport", "Abandoned tunnel")}
 if os.path.exists("raw/civic.json"):
     for r in json.load(open("raw/civic.json")):
