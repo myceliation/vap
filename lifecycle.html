@@ -67,6 +67,8 @@ footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-
 #tree path.e{fill:none;stroke:var(--rule);stroke-width:1}#tree path.e.hot{stroke:var(--ink);stroke-width:1.8}#tree path.e.back{stroke-dasharray:2 3}
 #tree .cnt{fill:var(--mute);font-size:9.5px}
 .places{list-style:none;padding:0;margin:6px 0}.places li{padding:3px 0;border-top:1px solid var(--rule);font-size:14px}.places small{color:var(--mute)}
+.era{margin-top:6px;font-size:.86rem;line-height:1.35}.era b{display:block}.era.proj b::after{content:" (projected: a guess)";font-weight:400;opacity:.75}
+.year.proj{opacity:.75;font-style:italic}.realbn{margin:0 0 8px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--pc,#888) 18%,transparent);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -77,9 +79,12 @@ footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-
 
 <div class="controls">
  <label>Building <select id="kind"></select></label>
+ <label>Start in <select id="start"></select></label>
+ <label>Region <select id="region"></select></label>
  <button class="btn main" id="run" type="button">Run the cycle</button>
  <button class="btn" id="step" type="button">One step</button>
  <button class="btn" id="reset" type="button">Start over</button>
+ <button class="btn" id="real" type="button" title="Begin at the stage of a real place on the map">Start from a real place</button>
  <label>Speed <select id="speed"><option value="2200">Slow</option><option value="1100" selected>Normal</option><option value="450">Fast</option></select></label>
 </div>
 
@@ -88,6 +93,7 @@ footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-
  <div class="side">
   <div class="card"><svg id="bld" viewBox="0 0 320 210" role="img" aria-label="Drawing of the property at this stage"></svg>
    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><div><div class="note">Year</div><div class="year" id="yr">1850</div></div><div class="note" id="cyc">Cycle 1</div></div>
+   <div class="era" id="era"></div>
    <div class="ribbon" id="ribbon" aria-hidden="true"></div><div class="trail" id="trail"></div></div>
   <div class="card" id="info"></div>
  </div>
@@ -142,6 +148,46 @@ const S={
  demolish:{p:6,n:'Demolished for something new',d:'Cleared by the owner for a new building or a sale. Often the end of a long limbo.',sig:['Demolition permit, fenced lot'],next:[['ground',8,[0,2]]]},
  condemn:{p:6,n:'Condemned and razed',d:'The town declares it unsafe and orders it taken down, often after years of complaints.',sig:['Condemned notice, orange stickers'],next:[['ground',8,[0,3]]]},
  burn:{p:6,n:'Burned',d:'Arson, lightning or a squatter’s fire. Many abandoned buildings end this way; what is left is usually cleared.',sig:['Charred timbers, fire department records'],next:[['condemn',4,[0,3]],['ruin',3,[0,5]]]}};
+// added 10 Dec 2026: new stages, eras and regions (first drafts by DeepSeek, checked by hand)
+const S_ADD={
+ squat:{p:4,n:'Lived in without upkeep',d:'A caretaker, relative or squatter lives in one part while the rest decays. Heat, power and repairs are partial or improvised.',sig:['One or two rooms kept warm, rest dark and damaged','Makeshift repairs and a path through the weeds'],next:[['d_closed',3,[1,8]],['d_off',3,[1,8]],['burn',1,[1,12]],['reuse',2,[2,15]]]},
+ preserve:{p:4,n:'Historic listing or a fight to save it',d:'A local group, commission or owner gets it listed or fenced off while raising money. The roof may be patched; the rest is kept closed.',sig:['Fresh plywood and a sign with a preservation group name','Temporary roof patches and mowed paths'],next:[['mothball',3,[1,10]],['reuse',3,[2,20]],['d_closed',3,[1,8]],['demolish',1,[3,15]]]},
+ landbank:{p:4,n:'Town or land bank takes title',d:'The town, county or a land bank takes the title after tax foreclosure or donation. It is secured while staff decide whether to sell, clear or demolish it.',sig:['Land bank notice or municipal sign','Doors and windows newly secured'],next:[['demolish',4,[0,3]],['reuse',3,[1,6]],['abate',1,[0,4]],['brownfield',1,[1,8]]]},
+ abate:{p:6,n:'Asbestos and lead removal',d:'Before demolition or reuse, crews test and remove asbestos, lead paint and old oil tanks. The building is sealed and empty while they work.',sig:['Negative air hoses and waste bags, scaffolding','No furniture; plastic over openings'],next:[['demolish',5,[0,2]],['reuse',3,[0,2]],['brownfield',1,[0,4]]]},
+ brownfield:{p:6,n:'Brownfield cleanup',d:'After the building is down or emptied, a state or federal brownfield program tests soil and groundwater. Cleanup may take years before new use.',sig:['Test wells, soil piles, plastic sheeting and signs','Empty lot with monitoring equipment'],next:[['ground',4,[2,10]],['paved',3,[1,8]],['reuse',2,[2,8]]]},
+ partreuse:{p:6,n:'Partly reused, rest empty',d:'One wing or floor is brought back into use while the rest stays dark and damaged. Sometimes a caretaker or small business occupies a corner.',sig:['Sign on one door, boarded windows elsewhere','Fresh paint only on part of the building'],next:[['reuse',4,[2,15]],['d_closed',3,[5,25]],['demolish',2,[5,20]],['brownfield',1,[10,30]]]},
+ rewild:{p:6,n:'Park, preserve or left to go wild',d:'A land trust, town or state takes the site for open space, or it is simply left to grow over. Trails, signs and boundaries may mark it.',sig:['Trail markers, conservation signs, no mowing','Dead trees, rubble and native plants returning'],next:[['ground',5,[5,40]],['forest',2,[50,200]]]},
+ paved:{p:6,n:'Parking lot or solar field',d:'The site is cleared, capped or paved for parking, storage or solar panels. It can stay that way for decades before it is torn up.',sig:['Asphalt or solar arrays, minimal landscaping','Cracked paving and weeds at the edges'],next:[['ground',6,[15,60]],['forest',1,[100,300]]]}
+};
+const S_LINKS=[
+ ['vacant_owned','squat',3,[0,3]],
+ ['d_closed','squat',1,[0,5]],
+ ['forsale','preserve',2,[0,5]],
+ ['condemn','preserve',2,[0,4]],
+ ['taxsale','landbank',3,[0,4]],
+ ['condemn','landbank',3,[0,3]],
+ ['demolish','abate',1,[0,2]],
+ ['reuse','abate',1,[0,2]],
+ ['why_disaster','brownfield',2,[0,3]],
+ ['demolish','brownfield',1,[0,2]],
+ ['ground','paved',3,[0,1]],
+ ['ruin','rewild',2,[0,5]],
+ ['d_closed','partreuse',1,[1,8]],
+ ['mothball','partreuse',1,[1,10]]
+];
+const D_ADD={
+ squat:{b:1,lit:1,glass:1},
+ preserve:{b:1,board:1,notice:1},
+ landbank:{b:1,board:1,notice:1,fence:1},
+ abate:{b:1,board:1,fence:1},
+ brownfield:{gone:1,field:1,fence:1,machine:1},
+ partreuse:{b:1,lit:1,fresh:1,glass:1},
+ rewild:{trees:2,field:1,ruin:1,vine:1},
+ paved:{gone:1,field:1,fence:1}
+};
+Object.assign(S,S_ADD);for(const[a,b,wt,yrs]of S_LINKS)if(S[a]&&S[b]&&!S[a].next.some(x=>x[0]===b))S[a].next.push([b,wt,yrs]);
+const LC={"eras": [{"from": 1600, "to": 1699, "name": "Before 1700: first clearing", "line": "Native nations cleared openings for crops and villages; colonists cut timber and built small farms and ironworks.", "mult": {"forest": 0.6, "clear": 1.5, "camp": 1.4, "farm": 1.2, "town": 0.7, "works": 0.5}, "dress": ["wagon"]}, {"from": 1700, "to": 1789, "name": "Colonial farms and ironworks 1700-1790", "line": "Farmsteads spread across newly cleared valleys, and ironworks, sawmills, and gristmills grew along streams.", "mult": {"clear": 1.4, "farm": 1.8, "works": 1.7, "built": 1.2, "town": 1.1, "forest": 0.7}, "dress": ["wagon"]}, {"from": 1790, "to": 1829, "name": "Turnpikes and water mills 1790-1830", "line": "Turnpikes, canals, and water powered mills opened new land to farms, villages, and small factories.", "mult": {"farm": 1.4, "works": 1.6, "town": 1.3, "built": 1.2, "clear": 1.2, "why_move": 0.7}, "dress": ["wagon", "canal"]}, {"from": 1830, "to": 1864, "name": "Canals and iron 1830-1865", "line": "Canals, railroads, and iron furnaces opened inland districts; factory and mine towns grew quickly along routes.", "mult": {"works": 2.2, "farm": 1.3, "town": 1.6, "built": 1.4, "clear": 1.2, "why_econ": 0.7}, "dress": ["rail", "canal"]}, {"from": 1865, "to": 1899, "name": "Railroads and factory towns 1865-1900", "line": "Railroads tied factories to cities; brick mills, depots, and worker housing filled valleys and railroad junctions.", "mult": {"works": 2.0, "town": 1.5, "built": 1.5, "farm": 1.1, "camp": 0.8, "why_move": 0.8, "why_econ": 0.7}, "dress": ["rail", "poles"]}, {"from": 1900, "to": 1929, "name": "Trolleys, resorts and electricity 1900-1929", "line": "Trolley lines, electric power, and shore and mountain resorts spread buildings into new suburbs and vacation places.", "mult": {"built": 1.5, "town": 1.4, "camp": 1.3, "why_move": 0.7, "why_econ": 0.8, "works": 1.1}, "dress": ["rail", "poles", "car"]}, {"from": 1930, "to": 1944, "name": "Depression and war 1930-1945", "line": "Depression and war stopped most building; mills, stores, and small farms closed or faced tax sales.", "mult": {"why_econ": 2.4, "taxsale": 2.2, "built": 0.5, "farm": 0.7, "works": 0.6, "reuse": 0.7, "why_policy": 1.2, "d_closed": 1.3}, "dress": ["car", "poles"]}, {"from": 1945, "to": 1972, "name": "Highways and suburbs 1945-1973", "line": "Highways and suburbs drained older centers while new houses, malls, schools, and parking lots spread outward.", "mult": {"why_move": 2.5, "built": 1.8, "town": 0.7, "farm": 0.7, "works": 0.8, "paved": 1.5, "d_closed": 1.2}, "dress": ["car", "highway"]}, {"from": 1973, "to": 1994, "name": "Plant, hospital and base closings 1973-1995", "line": "Factories, hospitals, and military bases closed; old downtowns lost stores, and vacant public buildings grew common.", "mult": {"why_econ": 2.3, "why_policy": 2.5, "why_merge": 1.4, "taxsale": 1.5, "mothball": 1.5, "reuse": 0.8, "demolish": 1.2}, "dress": ["highway", "chainlink"]}, {"from": 1995, "to": 2007, "name": "Redevelopment and sprawl 1995-2008", "line": "Old mills, schools, and warehouses were converted or cleared while new subdivisions and stores spread at the edge of town.", "mult": {"reuse": 2.0, "brownfield": 1.6, "abate": 1.4, "demolish": 1.3, "built": 1.2, "paved": 1.2, "forsale": 1.1, "preserve": 1.2}, "dress": ["highway", "car", "solar"]}, {"from": 2008, "to": 2025, "name": "Foreclosures, store closings and remote work 2008-2026", "line": "Foreclosures, online shopping, and remote work emptied stores and offices, leaving many buildings unused and listed for years.", "mult": {"taxsale": 2.0, "why_econ": 2.0, "vacant_owned": 1.5, "forsale": 1.5, "d_closed": 1.5, "reuse": 0.8, "demolish": 1.2, "squat": 1.4}, "dress": ["car", "solar", "chainlink"]}, {"from": 2026, "to": 2100, "name": "Projected 2026-2100", "line": "These are guesses: flooding, storms, heat, and aging buildings may push more places toward vacancy, clearing, reuse, or demolition.", "mult": {"why_disaster": 2.5, "rewild": 2.0, "brownfield": 1.5, "demolish": 1.4, "reuse": 1.3, "partreuse": 1.2, "landbank": 1.2, "preserve": 1.1}, "dress": ["solar", "chainlink"]}], "regions": {"all": {"name": "All", "codes": [], "mult": {}}, "nj": {"name": "New Jersey", "codes": ["NJ"], "mult": {"town": 1.2, "built": 1.1, "reuse": 1.1, "d_closed": 1.1, "camp": 1.2}, "why": "Pine Barrens and shore towns boomed and faded."}, "ny": {"name": "New York", "codes": ["NY"], "mult": {"camp": 1.3, "built": 1.1, "why_econ": 1.2, "d_closed": 1.1, "mothball": 0.8}, "why": "Catskill and Adirondack resorts declined, leaving many old hotels and camps."}, "pa": {"name": "Pennsylvania", "codes": ["PA"], "mult": {"works": 1.4, "why_econ": 1.4, "brownfield": 1.3, "town": 0.8, "demolish": 1.2}, "why": "Coal, steel, and rail towns left mines, mills, and brownfields."}, "dmd": {"name": "Delaware and Maryland", "codes": ["DE", "MD", "DC"], "mult": {"farm": 1.2, "town": 1.1, "built": 1.2, "d_closed": 1.1, "preserve": 0.9}, "why": "Chesapeake and coastal towns, farms, and Washington suburbs shaped growth and vacancies."}, "ne": {"name": "New England", "codes": ["CT", "RI", "MA", "VT", "NH", "ME"], "mult": {"works": 1.3, "farm": 0.8, "town": 0.9, "reuse": 1.2, "d_closed": 1.2}, "why": "Mill towns and hill farms thinned, leaving old factories and farmsteads for reuse."}, "ca": {"name": "Eastern Canada", "codes": ["QC", "NB", "NS", "PE", "NL"], "mult": {"works": 1.1, "farm": 0.8, "town": 0.8, "d_closed": 1.3, "reuse": 0.9}, "why": "Maritime and Quebec rural depopulation left fishing, mill, and farm buildings empty."}}};
+const ERA=LC.eras,REG=LC.regions,eraOf=y=>ERA.find(e=>y>=e.from&&y<=e.to)||(y<ERA[0].from?ERA[0]:ERA[ERA.length-1]);let region='all';
 // Kinds of building: weight changes for some stages, and examples (Wikipedia articles)
 const K={
  house:{n:'House or farmhouse',w:{why_owner:4,why_policy:.2,why_merge:.2,mothball:.3,taxsale:2},ex:[]},
@@ -157,7 +203,9 @@ const sel=$('#kind');for(const[k,v]of Object.entries(K)){const o=document.create
 let kind='house',cur='forest',year=1850,cycle=1,trail=[],timer=null;
 // layout
 $('#phases').innerHTML=PH.map(([n,c],i)=>`<div class="phase" style="--pc:var(${c})"><h3><i style="background:var(${c})"></i>${n}</h3><div class="nodes">${Object.entries(S).filter(([,s])=>s.p===i).map(([k,s])=>`<button class="node" data-k="${k}" type="button">${s.n}</button>`).join('')}</div></div>`).join('');
-const w=(k)=>(K[kind].w[k]??1);
+const w=(k)=>(K[kind].w[k]??1)*(eraOf(year).mult[k]??1)*((REG[region]||{mult:{}}).mult[k]??1);
+{const st=$('#start');for(const e of ERA){const o=document.createElement('option');o.value=e.from===1600?1650:e.from;o.textContent=(e.from===1600?'':e.from+': ')+e.name.replace(/ \d{4}-\d{4}$/,'');st.appendChild(o)}st.value='1830';
+ const rg=$('#region');for(const[k,r]of Object.entries(REG)){const o=document.createElement('option');o.value=k;o.textContent=r.name;rg.appendChild(o)}}
 function nexts(k){return S[k].next.map(([t,wt,yrs])=>[t,wt*w(t),yrs]).filter(x=>x[1]>0)}
 function pick(k){const L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0);let r=Math.random()*tot;for(const x of L){if((r-=x[1])<=0)return x}return L[0]}
 function show(k){const s=S[k],L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0)||1;
@@ -167,7 +215,7 @@ function show(k){const s=S[k],L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0)||1;
   b.querySelector('.odds')?.remove();if(x){const o=document.createElement('span');o.className='odds';o.textContent='→ '+Math.round(100*x[1]/tot)+'%';b.appendChild(o)}});
  for(const el of [$('#info'),$('#bld')]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}
  const ex=K[kind].ex;
- $('#info').innerHTML=`<h3>${s.n}</h3><p class="t">${PH[s.p][0]}</p><p style="margin:0 0 6px">${s.d}</p>${s.sig?`<div class="note">How to recognise it</div><ul>${s.sig.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+ $('#info').innerHTML=`${REAL&&REAL.k===k?`<p class="realbn">Started from a real place: <a href="index.html#${REAL.x.a},${REAL.x.o},17">${esc(REAL.x.n)}</a>${REAL.x.st?' ('+esc(REAL.x.st)+')':''}. From here the odds are the usual ones for this stage, era and region.</p>`:''}<h3>${s.n}</h3><p class="t">${PH[s.p][0]}</p><p style="margin:0 0 6px">${s.d}</p>${s.sig?`<div class="note">How to recognise it</div><ul>${s.sig.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
  <div class="note">What comes next for a ${K[kind].n.toLowerCase()}</div><div class="go">${L.sort((a,b)=>b[1]-a[1]).map(([t,wt,yrs])=>`<button type="button" data-go="${t}" style="--pc:var(${PH[S[t].p][1]})">${S[t].n} <small>${Math.round(100*wt/tot)}% · ${yrs[0]===yrs[1]?yrs[0]:yrs[0]+'–'+yrs[1]} yr</small></button>`).join('')}</div>
  ${placesHTML(k)}${ex.length?`<div class="note" style="margin-top:10px">Examples on Wikipedia</div><ul>${ex.map(([n,a])=>`<li><a href="https://en.wikipedia.org/wiki/${a}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul>`:''}`;
  draw(k);tree(k)}
@@ -175,7 +223,7 @@ function show(k){const s=S[k],L=nexts(k),tot=L.reduce((a,x)=>a+x[1],0)||1;
 let PL=null;fetch('lifecycle_places.json').then(r=>r.ok?r.json():null).then(d=>{PL=d;show(cur)}).catch(()=>{});
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function placesHTML(k){const P=PL&&PL[k];if(!P)return PL?'':'<p class="note">Loading places from the map…</p>';if(!P.n)return '<div class="note" style="margin-top:10px">No places on the map are marked at this stage yet.</div>';
- return `<div class="note" style="margin-top:10px">On the Decay Atlas now: ${P.n.toLocaleString()} place${P.n===1?'':'s'} at this stage. Some examples:</div><ul class="places">${P.ex.map(x=>`<li><a href="index.html#${x.a},${x.o},17">${esc(x.n)}</a> <small>${esc(x.l)}${x.st?' · '+esc(x.st):''}</small></li>`).join('')}</ul><p class="note" style="margin:4px 0 0">Matched from each place's category, condition, notes and reports. A match is a hint, not a site visit.</p>${(()=>{const x=P.ex[Math.floor(Math.random()*P.ex.length)];return `<a class="mapgo" href="index.html#${x.a},${x.o},17">See ${esc(x.n.length>34?x.n.slice(0,33)+'…':x.n)} on the map →</a>`})()}`}
+ return `<div class="note" style="margin-top:10px">On the Decay Atlas now: ${P.n.toLocaleString()} place${P.n===1?'':'s'} at this stage. Some examples:</div><ul class="places">${(P.ex.filter(inReg).length?P.ex.filter(inReg):P.ex).map(x=>`<li><a href="index.html#${x.a},${x.o},17">${esc(x.n)}</a> <small>${esc(x.l)}${x.st?' · '+esc(x.st):''}</small></li>`).join('')}</ul><p class="note" style="margin:4px 0 0">Matched from each place's category, condition, notes and reports. A match is a hint, not a site visit.</p>${(()=>{const x=P.ex[Math.floor(Math.random()*P.ex.length)];return `<a class="mapgo" href="index.html#${x.a},${x.o},17">See ${esc(x.n.length>34?x.n.slice(0,33)+'…':x.n)} on the map →</a>`})()}`}
 // the tree: phases as columns, stages stacked, every transition drawn
 const TW=1180,COLW=TW/7,NH=30,GAP=12;let TP=null;
 function treeLayout(){const pos={};let maxY=0;PH.forEach((ph,i)=>{const ks=Object.keys(S).filter(k=>S[k].p===i);ks.forEach((k,j)=>{pos[k]={x:i*COLW+10,y:40+j*(NH+GAP),w:COLW-34};maxY=Math.max(maxY,40+j*(NH+GAP)+NH)})});return{pos,h:maxY+20}}
@@ -191,15 +239,21 @@ function tree(k){const sv=$('#tree');if(!TP)TP=treeLayout();const{pos,h}=TP;cons
 function go(k,yrs){if(yrs){year+=Math.round(yrs[0]+Math.random()*(yrs[1]-yrs[0]))}if(k==='ground'&&cur!=='ground'){}
  if(['forest','clear'].includes(k)&&['ground','buried'].includes(cur))cycle++;
  cur=k;trail.push([year,S[k].n]);if(cycle>=3)try{localStorage.setItem('decay.cycle3','true')}catch(e){}if(trail.length>200)trail.shift();
- $('#yr').textContent=year;$('#cyc').textContent='Cycle '+cycle;$('#ribbon').innerHTML=trail.slice(-60).map(([y,n])=>{const a=Object.keys(S).find(q=>S[q].n===n);return `<i title="${y} ${n}" style="background:var(${PH[S[a].p][1]})"></i>`}).join('');$('#trail').innerHTML=trail.slice(-40).map(([y,n])=>`<span>${y} ${n}</span>`).join('');$('#trail').scrollTop=1e6;show(k)}
-function step(){const[t,,yrs]=pick(cur);go(t,yrs)}
+ $('#yr').textContent=year;$('#yr').classList.toggle('proj',year>2026);{const e=eraOf(year);$('#era').className='era'+(year>2026?' proj':'');$('#era').innerHTML=`<b>${esc(e.name.replace(/ \d{4}-\d{4}$/,''))}</b>${esc(e.line)}`}$('#cyc').textContent='Cycle '+cycle;$('#ribbon').innerHTML=trail.slice(-60).map(([y,n])=>{const a=Object.keys(S).find(q=>S[q].n===n);return `<i title="${y} ${n}" style="background:var(${PH[S[a].p][1]})"></i>`}).join('');$('#trail').innerHTML=trail.slice(-40).map(([y,n])=>`<span>${y} ${n}</span>`).join('');$('#trail').scrollTop=1e6;show(k)}
+function step(){if(year>=2100){if(timer)$('#run').click();$('#era').className='era proj';$('#era').innerHTML='<b>2100</b>The projection stops here. Press Start over, or pick another start year.';return}const[t,,yrs]=pick(cur);go(t,yrs)}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('#tree [data-k]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-go]');if(!b)return;const k=b.dataset.k||b.dataset.go;
  const via=S[cur].next.find(x=>x[0]===k);go(k,via?via[2]:null)});
 $('#step').onclick=step;
 $('#run').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#run').textContent='Run the cycle';return}$('#run').textContent='Pause';timer=setInterval(step,+$('#speed').value)};
 $('#speed').onchange=()=>{if(timer){clearInterval(timer);timer=setInterval(step,+$('#speed').value)}};
-$('#reset').onclick=()=>{year=1850;cycle=1;trail=[];go('forest',null)};
+$('#reset').onclick=()=>{year=+$('#start').value;cycle=1;trail=[];REAL=null;go('forest',null)};
+$('#start').onchange=()=>$('#reset').click();
+$('#region').onchange=()=>{region=$('#region').value;show(cur)};
+let REAL=null;const inReg=x=>{const c=(REG[region]||{}).codes||[];return !c.length||(x.st&&c.some(s=>String(x.st).toUpperCase().includes(s)))};
+$('#real').onclick=()=>{if(!PL)return;const all=[];for(const[k,P]of Object.entries(PL))if(S[k]&&P.ex)for(const x of P.ex)if(inReg(x))all.push([k,x]);
+ if(!all.length){alert('No examples for this region yet.');return}const[k,x]=all[Math.floor(Math.random()*all.length)];
+ if(timer)$('#run').click();year=2026;cycle=1;trail=[];REAL={k,x};go(k,null)};
 sel.onchange=()=>{kind=sel.value;show(cur)};
 // the drawing: one building whose damage follows the stage
 const D={forest:{trees:3,gone:1},clear:{gone:1,field:1},ground:{gone:1,field:1,young:1},camp:{tent:1},farm:{b:1,barn:1},town:{b:1,town:1},works:{b:1,stack:1},built:{b:1,lit:1},
@@ -209,6 +263,32 @@ const D={forest:{trees:3,gone:1},clear:{gone:1,field:1},ground:{gone:1,field:1,y
  d_leak:{b:1,dark:1,glass:1,stain:1},d_flood:{b:1,dark:1,glass:1,stain:1,water:1},d_plants:{b:1,dark:1,glass:1,stain:1,vine:1,moss:1},d_floors:{b:1,dark:1,glass:1,vine:1,sag:1},
  d_roof:{b:1,dark:1,glass:1,vine:1,roofhole:1},d_trees:{b:1,dark:1,vine:1,roofhole:2,tree:1},ruin:{ruin:1,tree:1,vine:1},buried:{mound:1,trees:2},
  reuse:{b:1,lit:1,fresh:1},demolish:{gone:1,fence:1,machine:1},condemn:{b:1,dark:1,glass:1,notice:1,fence:1},burn:{b:1,burnt:1,smoke:1}};
+const SIL={
+house:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><path d="M80 97 L160 50 L240 97 Z" fill="${roof}" stroke="${ink}"/><rect x="172" y="55" width="12" height="30" fill="${f.burnt?'#3a302a':'#8a5a3b'}" stroke="${ink}"/><rect x="130" y="123" width="60" height="8" fill="${roof}" stroke="${ink}"/><line x1="133" y1="131" x2="133" y2="170" stroke="${ink}" stroke-width="4"/><line x1="187" y1="131" x2="187" y2="170" stroke="${ink}" stroke-width="4"/>`,
+factory:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><path d="M80 97 L90 68 L105 97 L125 68 L145 97 L165 68 L185 97 L205 68 L225 97 L240 97 Z" fill="${roof}" stroke="${ink}"/><rect x="235" y="40" width="14" height="130" fill="${f.burnt?'#3a302a':'#8a5a3b'}" stroke="${ink}"/><rect x="232" y="38" width="20" height="5" fill="${roof}" stroke="${ink}"/>`,
+school:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><rect x="80" y="85" width="160" height="12" fill="${roof}" stroke="${ink}"/><rect x="150" y="68" width="20" height="17" fill="${wall}" stroke="${ink}"/><path d="M152 68 L168 68 L165 60 L155 60 Z" fill="${roof}" stroke="${ink}"/><line x1="160" y1="20" x2="160" y2="60" stroke="${ink}" stroke-width="2"/><polygon points="160,20 166,24 160,28" fill="${ink}"/>`,
+hospital:(wall,roof,ink,f)=>`<rect x="40" y="120" width="50" height="50" fill="${wall}" stroke="${ink}"/><rect x="230" y="120" width="50" height="50" fill="${wall}" stroke="${ink}"/><rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><rect x="40" y="112" width="50" height="8" fill="${roof}" stroke="${ink}"/><rect x="230" y="112" width="50" height="8" fill="${roof}" stroke="${ink}"/><path d="M80 97 L160 50 L240 97 Z" fill="${roof}" stroke="${ink}"/>`,
+resort:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><path d="M80 97 L95 68 L225 68 L240 97 Z" fill="${roof}" stroke="${ink}"/><rect x="95" y="55" width="130" height="13" fill="${roof}" stroke="${ink}"/><polygon points="110,68 120,52 130,68" fill="${wall}" stroke="${ink}"/><polygon points="180,68 190,52 200,68" fill="${wall}" stroke="${ink}"/><rect x="140" y="128" width="40" height="6" fill="${roof}" stroke="${ink}"/><line x1="142" y1="134" x2="142" y2="170" stroke="${ink}" stroke-width="3"/><line x1="178" y1="134" x2="178" y2="170" stroke="${ink}" stroke-width="3"/>`,
+amuse:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><path d="M80 97 L90 60 L115 97 L135 60 L160 97 L185 60 L210 97 L230 60 L240 97 Z" fill="${roof}" stroke="${ink}"/><rect x="135" y="120" width="50" height="12" fill="${wall}" stroke="${ink}"/><g stroke="${ink}" fill="none"><circle cx="260" cy="110" r="38"/><line x1="260" y1="72" x2="260" y2="148"/><line x1="222" y1="110" x2="298" y2="110"/><line x1="245" y1="88" x2="275" y2="132"/><line x1="275" y1="88" x2="245" y2="132"/><line x1="250" y1="148" x2="270" y2="148"/></g>`,
+church:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><path d="M80 97 L160 45 L240 97 Z" fill="${roof}" stroke="${ink}"/><rect x="82" y="50" width="28" height="47" fill="${wall}" stroke="${ink}"/><polygon points="80,50 112,50 96,18" fill="${roof}" stroke="${ink}"/>`,
+military:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><rect x="80" y="88" width="160" height="9" fill="${roof}" stroke="${ink}"/><path d="M90 88 Q160 72 230 88 L230 98 L90 98 Z" fill="#5f7f45" stroke="${ink}"/><rect x="150" y="92" width="20" height="10" fill="${f.dark?'#2a2d31':'#3a3a3a'}" stroke="${ink}"/><line x1="245" y1="30" x2="245" y2="88" stroke="${ink}" stroke-width="2"/><polygon points="245,30 252,34 245,38" fill="${ink}"/>`,
+iron:(wall,roof,ink,f)=>`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/><path d="M80 97 L160 50 L240 97 Z" fill="${roof}" stroke="${ink}"/><polygon points="220,50 265,50 275,170 210,170" fill="${wall}" stroke="${ink}"/><path d="M235 170 L235 120 A20 20 0 0 1 255 120 L255 170 Z" fill="${f.dark?'#2a2d31':'#1b1b1b'}" stroke="${ink}"/>`
+};
+function eraDress(dress,ink){
+ dress=dress||[];
+ const has=d=>dress.includes(d);
+ let o='';
+ if(has('wagon'))o+=`<g stroke="#6b4f2a" fill="none" stroke-width="3"><path d="M25 170 Q45 166 70 172 M25 180 Q45 176 70 182"/></g>`;
+ if(has('rail'))o+=`<g stroke="${ink}"><rect x="245" y="164" width="50" height="4" fill="#8a5a3b" stroke="none"/><rect x="245" y="180" width="50" height="4" fill="#8a5a3b" stroke="none"/><line x1="245" y1="166" x2="295" y2="166" stroke-width="2"/><line x1="245" y1="182" x2="295" y2="182" stroke-width="2"/></g>`;
+ if(has('canal'))o+=`<rect x="15" y="150" width="50" height="40" fill="#5b8fb0" stroke="${ink}"/><rect x="65" y="152" width="10" height="38" fill="#b9a77a" stroke="${ink}"/>`;
+ if(has('poles'))o+=`<g stroke="${ink}" stroke-width="2"><line x1="260" y1="135" x2="260" y2="180"/><line x1="300" y1="135" x2="300" y2="180"/><line x1="250" y1="142" x2="310" y2="148" fill="none"/><line x1="257" y1="135" x2="263" y2="135"/><line x1="297" y1="135" x2="303" y2="135"/></g>`;
+ if(has('car'))o+=`<g fill="#5a6a7a" stroke="${ink}"><rect x="20" y="155" width="50" height="12" rx="4"/><rect x="30" y="146" width="26" height="10" rx="3"/><circle cx="32" cy="167" r="5" fill="#222" stroke="${ink}"/><circle cx="58" cy="167" r="5" fill="#222" stroke="${ink}"/></g>`;
+ if(has('highway'))o+=`<g stroke="${ink}"><rect x="248" y="145" width="28" height="17" fill="#1e7a3c" stroke="#fff" stroke-width="2"/><rect x="260" y="162" width="3" height="18" fill="#6b6b6b"/></g>`;
+ if(has('chainlink'))o+=`<g stroke="${ink}" stroke-width="1"><rect x="15" y="150" width="50" height="25" fill="none"/><line x1="15" y1="158" x2="65" y2="158"/><line x1="15" y1="168" x2="65" y2="168"/><line x1="25" y1="150" x2="25" y2="175"/><line x1="40" y1="150" x2="40" y2="175"/><line x1="55" y1="150" x2="55" y2="175"/></g>`;
+ if(has('solar'))o+=`<g stroke="${ink}"><polygon points="25,160 55,153 70,158 40,165" fill="#1b2b3a"/><polygon points="30,158 60,151 75,156 45,163" fill="#1b2b3a"/><line x1="47" y1="165" x2="47" y2="172"/></g>`;
+ return o;
+}
+Object.assign(D,D_ADD);
 function draw(k){const f=D[k]||{},sv=$('#bld');const ink='currentColor';let o=`<g style="color:var(--ink)">`;
  o+=`<rect x="0" y="170" width="320" height="40" fill="${f.field?'light-dark(#d8d0a0,#3a3a22)':'light-dark(#b9c9a4,#24301f)'}"/>`;
  const tree=(x,s)=>`<g transform="translate(${x},170) scale(${s})"><rect x="-3" y="-30" width="6" height="30" fill="#6b4f2a"/><circle cx="0" cy="-44" r="20" fill="light-dark(#4f7d3a,#2f5a2a)"/></g>`;
@@ -216,8 +296,9 @@ function draw(k){const f=D[k]||{},sv=$('#bld');const ink='currentColor';let o=`<
  if(f.young)o+=tree(90,.45)+tree(200,.5);
  if(f.tent)o+=`<path d="M120 170 L160 115 L200 170 Z" fill="light-dark(#e6d7b0,#6d6243)" stroke="${ink}"/>`;
  if(f.b){const wall=f.burnt?'#3a302a':f.fresh?'light-dark(#f2efe6,#cfc8b6)':'light-dark(#e4dccb,#8f8778)';
-  o+=`<g transform="translate(0,${f.sag?4:0})"><rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/>`;
-  o+=f.roofhole?`<path d="M80 97 L160 50 L240 97 Z" fill="light-dark(#7a4a3a,#5a3328)" stroke="${ink}"/><path d="M${f.roofhole>1?130:145} ${f.roofhole>1?70:72} l30 0 l10 22 l-45 0 Z" fill="light-dark(#e9eef0,#1b2126)"/>`:`<path d="M80 97 L160 50 L240 97 Z" fill="${f.burnt?'#222':'light-dark(#7a4a3a,#5a3328)'}" stroke="${ink}"/>`;
+  const roofC=f.burnt?'#222':'light-dark(#7a4a3a,#5a3328)',SH=SIL[kind];
+  o+=`<g transform="translate(0,${f.sag?4:0})">`+(SH?SH(wall,roofC,ink,f):`<rect x="90" y="95" width="140" height="75" fill="${wall}" stroke="${ink}"/>`);
+  if(SH){if(f.roofhole)o+=`<path d="M${f.roofhole>1?130:145} ${f.roofhole>1?70:72} l30 0 l10 22 l-45 0 Z" fill="light-dark(#e9eef0,#1b2126)"/>`}else o+=f.roofhole?`<path d="M80 97 L160 50 L240 97 Z" fill="light-dark(#7a4a3a,#5a3328)" stroke="${ink}"/><path d="M${f.roofhole>1?130:145} ${f.roofhole>1?70:72} l30 0 l10 22 l-45 0 Z" fill="light-dark(#e9eef0,#1b2126)"/>`:`<path d="M80 97 L160 50 L240 97 Z" fill="${f.burnt?'#222':'light-dark(#7a4a3a,#5a3328)'}" stroke="${ink}"/>`;
   for(const x of [105,145,185])for(const y of [108,138]){if(x===145&&y===138)continue;o+=`<rect x="${x}" y="${y}" width="22" height="20" fill="${f.lit?'#f5d06a':f.board?'#9c7b54':f.dark?'#2a2d31':'#c9dbe6'}" stroke="${ink}"/>`;if(f.glass&&(x+y)%3)o+=`<path d="M${x} ${y} l9 11 l5-6 l8 15" stroke="#ddd" fill="none"/>`}
   o+=`<rect x="149" y="135" width="22" height="35" fill="${f.dark?'#2a2d31':'#7b5b3a'}" stroke="${ink}"/>`;
   if(f.stain)o+=`<path d="M100 98 q10 30 0 60 M220 98 q-8 25 2 50" stroke="#6b5a3a" stroke-width="5" opacity=".45" fill="none"/>`;
@@ -240,7 +321,7 @@ function draw(k){const f=D[k]||{},sv=$('#bld');const ink='currentColor';let o=`<
  if(f.fence)o+=`<g stroke="${ink}" opacity=".7">${Array.from({length:17},(_,i)=>`<line x1="${20+i*17}" y1="150" x2="${20+i*17}" y2="175"/>`).join('')}<line x1="20" y1="155" x2="292" y2="155"/></g>`;
  if(f.machine)o+=`<rect x="200" y="150" width="50" height="20" fill="#e0a32b" stroke="${ink}"/><path d="M240 150 l30 -35 l10 5 l-28 32" stroke="#e0a32b" stroke-width="6" fill="none"/>`;
  if(f.smoke)o+=`<circle cx="170" cy="40" r="16" fill="#777" opacity=".45"/><circle cx="190" cy="25" r="12" fill="#777" opacity=".35"/><path d="M130 95 q10 -25 20 0 q10 -25 20 0" fill="#f08a24"/>`;
- o+='</g>';sv.innerHTML=o}
+ o+=eraDress(eraOf(year).dress||[],ink);o+='</g>';sv.innerHTML=o}
 go('forest',null);
 })();
 </script>
